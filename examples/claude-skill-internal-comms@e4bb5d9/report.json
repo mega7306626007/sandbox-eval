@@ -22,14 +22,14 @@
       "phase": "install",
       "status": "pass",
       "exit": 0,
-      "seconds": 1.1
+      "seconds": 1.9
     },
     {
       "id": "install-claude-code",
       "phase": "install",
       "status": "pass",
       "exit": 0,
-      "seconds": 6.8
+      "seconds": 7.0
     },
     {
       "id": "install-skill",
@@ -54,7 +54,7 @@
       "phase": "run",
       "status": "pass",
       "exit": 0,
-      "seconds": 9.8,
+      "seconds": 11.8,
       "caption": "Claude picks the internal-comms skill on its own and writes the update",
       "shots": [
         "shots/02-use-skill.raw.png"

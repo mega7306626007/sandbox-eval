@@ -9,6 +9,7 @@
 ![runtime](https://img.shields.io/badge/runtime-Podman%20%7C%20nerdctl%20%7C%20Docker-892CA0?logo=podman&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-stdlib%20only-success)
 ![claude](https://img.shields.io/badge/Claude%20Code-skill-D97757)
+![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 
 [English](README.md) · 한국어
 
@@ -232,4 +233,4 @@ scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # 실행 단
 
 ---
 
-<sub>검증 환경: macOS arm64 · Podman 6.0.1 루트리스 · Claude Code 2.1. 라이선스는 첫 공개 전에 정합니다.</sub>
+<sub>검증 환경: macOS arm64 · Podman 6.0.1 루트리스 · Claude Code 2.1. 라이선스: [Apache-2.0](LICENSE).</sub>

@@ -47,6 +47,44 @@ def redact(text, secrets):
     return text
 
 
+def _cut(text, n):
+    return text if len(text) <= n else text[:n].rstrip() + " …"
+
+
+def claude_transcript(stream):
+    """Summarize `claude -p --output-format stream-json --verbose` output as [role, text] pairs for screens and docs."""
+    out = []
+    keys = ("skill", "file_path", "command", "pattern", "path", "url", "description")
+    for ln in stream.splitlines():
+        try:
+            e = json.loads(ln)
+        except ValueError:
+            continue
+        if not isinstance(e, dict):
+            continue
+        t = e.get("type")
+        if t == "system" and e.get("subtype") == "init":
+            skills = ", ".join(str(x) for x in (e.get("skills") or [])[:8])
+            out.append(["info", f"model {e.get('model', '?')}" + (f" · skills: {skills}" if skills else "")])
+        elif t == "assistant":
+            for c in (e.get("message") or {}).get("content") or []:
+                if c.get("type") == "text" and str(c.get("text", "")).strip():
+                    out.append(["assistant", _cut(str(c["text"]).strip(), 600)])
+                elif c.get("type") == "tool_use":
+                    inp = c.get("input") or {}
+                    arg = next((str(inp[k]) for k in keys if k in inp), "")
+                    out.append(["tool", f"{c.get('name', '?')}({_cut(arg, 120)})"])
+        elif t == "user":
+            for c in (e.get("message") or {}).get("content") or []:
+                if isinstance(c, dict) and c.get("type") == "tool_result" and c.get("is_error"):
+                    out.append(["error", _cut(str(c.get("content")), 300)])
+        elif t == "result":
+            secs = round((e.get("duration_ms") or 0) / 1000, 1)
+            out.append(["result", f"{e.get('subtype', '?')} · {e.get('num_turns', '?')} turns · {secs}s"
+                                  + (" · error" if e.get("is_error") else "")])
+    return out
+
+
 def check_expect(sbx, step, res):
     if res["timeout"]:
         return "timeout", ["timed out"]
@@ -71,7 +109,8 @@ def image(sbx, name):
 
 def capture(sbx, items, theme, out):
     tag, _ = image(sbx, "capture")
-    sbx.start_capture(tag)
+    # browser items need to reach the sandbox; otherwise the capture container has no network at all
+    sbx.start_capture(tag, sbx.net_int if any(i["kind"] == "browser" for i in items) else "none")
     data = json.dumps({"preset": "raw", "theme": theme, "items": items}, ensure_ascii=False).encode()
     r = sbx.exec("cat > /tmp/in.json", 60, container=sbx.cap, input=data)
     if r["exit"] == 0:
@@ -82,7 +121,49 @@ def capture(sbx, items, theme, out):
     shots = os.path.join(out, "shots")
     shutil.rmtree(shots, ignore_errors=True)
     _, rejected = sbx.copy_out(sbx.cap, "/tmp/out", shots)
+    results = os.path.join(shots, "browser.json")
+    if os.path.exists(results):
+        shutil.move(results, os.path.join(out, "logs", "browser.json"))
     return rejected
+
+
+def browser_start(step, limit):
+    """Start the step's server in the background, then wait until its port accepts connections."""
+    port, log = step["browser"]["port"], f"/tmp/sbx-{step['id']}.log"
+    wait = max(5, min(int(limit) - 5, 120))
+    script = (f"nohup sh -c {shlex.quote(step['run'])} > {log} 2>&1 &\n"
+              f"for i in $(seq 1 {wait}); do (exec 3<>/dev/tcp/127.0.0.1/{port}) 2>/dev/null "
+              f"&& echo 'listening on {port}' && exit 0; sleep 1; done\n"
+              f"echo 'port {port} did not open'; tail -20 {log}; exit 1")
+    return "bash -c " + shlex.quote(script)
+
+
+def load_page_results(out):
+    path = os.path.join(out, "logs", "browser.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        data = json.load(f)
+    by_id = {}
+    for r in data if isinstance(data, list) else []:
+        if isinstance(r, dict):
+            by_id.setdefault(str(r.get("id")), []).append(r)
+    return by_id
+
+
+def check_pages(step, results):
+    """Verdict for a browser step from what the capture container saw."""
+    if results is None:
+        return "fail", ["pages could not be checked: capture failed"]
+    pages = results.get(step["id"], [])
+    if len(pages) < len(step["browser"]["pages"]):
+        return "fail", ["not every page was captured"]
+    reasons = [f"{p.get('path')}: {p.get('error') or 'HTTP ' + str(p.get('status'))}" for p in pages
+               if p.get("error") or not isinstance(p.get("status"), int) or p["status"] >= 400]
+    want = (step.get("expect") or {}).get("page_contains")
+    if want and not any(p.get("contains") for p in pages):
+        reasons.append(f"no page contains '{want}'")
+    return ("fail" if reasons else "pass"), reasons
 
 
 def run(args):
@@ -146,13 +227,13 @@ def run(args):
     log = open(os.path.join(out, "logs", "steps.jsonl"), "a", encoding="utf-8")
     proxy_log = open(os.path.join(out, "logs", "proxy.log"), "a", encoding="utf-8")
 
-    def record(step, res, status, reasons=()):
+    def record(step, res, status, reasons=(), **extra):
         res = res or {"exit": None, "stdout": "", "stderr": "", "seconds": 0}
         res = dict(res, stdout=redact(res["stdout"], secret_values), stderr=redact(res["stderr"], secret_values))
         log.write(json.dumps({"id": step["id"], "phase": step["phase"], "cmd": step["run"], "exit": res["exit"],
                               "seconds": res["seconds"], "stdout": res["stdout"], "stderr": res["stderr"],
                               "expect": step.get("expect"), "status": status, "reasons": list(reasons),
-                              "attempt": attempt}, ensure_ascii=False) + "\n")
+                              "attempt": attempt, **extra}, ensure_ascii=False) + "\n")
         log.flush()
         print(f"[{status:7}] {step['id']} ({res['seconds']}s)" + (f" — {'; '.join(reasons)}" if reasons else ""),
               flush=True)
@@ -198,26 +279,50 @@ def run(args):
         elif ok and run_mode == "allowlist":
             sbx.start_proxy(P.hosts(plan, ROOT, "run"))
 
-        items = []
+        items, pending = [], {}
         for step in [s for s in plan["steps"] if s["phase"] == "run"]:
             left = deadline - time.monotonic()
             if not ok or left <= 0:
                 record(step, None, "skipped", ["install failed" if not ok else "total timeout reached"])
                 continue
-            res = sbx.exec(step["run"], min(P.duration(step.get("timeout"), 300), left), tty=True,
-                           workdir="/work/src")
+            limit = min(P.duration(step.get("timeout"), 300), left)
+            cap = step.get("capture", "none")
+            if cap == "browser":
+                res = sbx.exec(browser_start(step, limit), limit, workdir="/work/src")
+                status, reasons = check_expect(sbx, step, res)
+                if status != "pass":
+                    record(step, res, status, reasons)
+                    continue
+                pending[step["id"]] = (step, res)  # recorded after the pages are checked
+                items.append({"kind": "browser", "n": len(items) + 1, "id": step["id"], "host": sbx.box,
+                              "port": step["browser"]["port"], "pages": step["browser"]["pages"],
+                              "contains": (step.get("expect") or {}).get("page_contains")})
+                continue
+            res = sbx.exec(step["run"], limit, tty=cap != "claude", workdir="/work/src")
             status, reasons = check_expect(sbx, step, res)
+            shown = redact(res["stdout"] + res["stderr"], secret_values)
+            if cap == "claude":
+                transcript = claude_transcript(shown)
+                record(step, res, status, reasons, transcript=transcript)
+                items.append({"kind": "claude", "n": len(items) + 1, "id": step["id"], "cmd": step["run"],
+                              "exit": res["exit"], "messages": transcript})
+                continue
             record(step, res, status, reasons)
-            if step.get("capture") == "terminal":
-                items.append({"n": len(items) + 1, "id": step["id"], "cmd": step["run"], "exit": res["exit"],
-                              "output": redact(res["stdout"] + res["stderr"], secret_values)})
+            if cap == "terminal":
+                items.append({"kind": "terminal", "n": len(items) + 1, "id": step["id"], "cmd": step["run"],
+                              "exit": res["exit"], "output": shown})
 
+        page_results = None
         if items:
             try:
                 meta["rejected_files"] = capture(sbx, items, (plan.get("capture") or {}).get("theme", "dark"), out)
-            except (oci.SbxError, OSError) as e:
+                page_results = load_page_results(out)
+            except (oci.SbxError, OSError, ValueError) as e:
                 meta["capture_error"] = str(e)
-                print("capture failed (verdict unaffected):", str(e)[-300:])
+                print("capture failed:", str(e)[-300:])
+        for step, res in pending.values():
+            status, reasons = check_pages(step, page_results)
+            record(step, res, status, reasons, pages=(page_results or {}).get(step["id"], []))
     except KeyboardInterrupt:
         meta["interrupted"] = True
         print("\ninterrupted, cleaning up.")

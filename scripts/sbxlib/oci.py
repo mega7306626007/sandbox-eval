@@ -121,10 +121,26 @@ def gc(bin):
     return found
 
 
+def stale_images(bin, root):
+    """sbx-<name>:<hash> images whose hash no longer matches images/<name>/. Other images are never listed."""
+    names = sorted(os.listdir(os.path.join(root, "images")))
+    keep = {context_tag(n, os.path.join(root, "images", n)) for n in names}
+    p = call(bin, ["images", "--format", "{{.Repository}}:{{.Tag}}"], check=False)
+    out = []
+    for ref in p.stdout.decode().split():
+        repo, _, tag = ref.rpartition(":")
+        short = f"{repo.rsplit('/', 1)[-1]}:{tag}"  # podman prefixes localhost/
+        if repo.rsplit("/", 1)[-1] in {f"sbx-{n}" for n in names} and short not in keep:
+            out.append(ref)
+    return out
+
+
 def context_tag(name, ctx):
     """Tag images with a hash of their folder, so editing a file triggers a rebuild."""
     h = hashlib.sha256()
     for f in sorted(os.listdir(ctx)):
+        if f.startswith((".", "__pycache__")) or not os.path.isfile(os.path.join(ctx, f)):
+            continue  # only real build inputs count; caches must not trigger rebuilds or crashes
         h.update(f.encode())
         with open(os.path.join(ctx, f), "rb") as fh:
             h.update(fh.read())
@@ -218,8 +234,8 @@ class Sandbox:
         self._c("rm", "-f", self.proxy, check=False)
         return (p.stdout + p.stderr).decode("utf-8", "replace") if p.returncode == 0 else ""
 
-    def start_capture(self, image):
-        self._c("run", "-d", "--name", self.cap, *self._harden("2g", 2), "--network", "none",
+    def start_capture(self, image, network="none"):
+        self._c("run", "-d", "--name", self.cap, *self._harden("2g", 2), "--network", network,
                 "-e", "HOME=/home/sbx", image, "sleep", "infinity")
 
     def copy_out(self, container, path, dest):

@@ -35,6 +35,10 @@ scripts/sbx run tests/e2e_cowsay.json       # end-to-end, needs a runtime
 - **Defaults stay the safest setting.** Anything that widens network access or relaxes isolation must be opt-in behind an `--allow-*` flag and recorded in the report.
 - Keep changes small and focused; one concern per pull request.
 
+## License
+
+By contributing, you agree that your contributions are licensed under the [Apache License 2.0](LICENSE).
+
 ## Commit messages
 
 Short imperative subject (`Add crates network profile`), then a body explaining why if it is not obvious. Reference issues with `#N`.

@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --page:#1c2129; --win:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --accent:#d97757;
+          --tool:#79c0ff; --toolbg:#0f2236; --err:#f85149; --errbg:#2d1214; --ok:#3fb950; }
+  .light { --page:#e8ebef; --win:#ffffff; --fg:#1f2328; --muted:#57606a; --line:#d0d7de; --accent:#c4552f;
+           --tool:#0969da; --toolbg:#ddf4ff; --err:#cf222e; --errbg:#ffebe9; --ok:#1a7f37; }
+  html, body { margin:0; height:100%; background:var(--page); }
+  body { display:flex; align-items:center; justify-content:center;
+         font:22px/1.45 "DejaVu Sans","Noto Sans CJK KR",sans-serif; color:var(--fg); }
+  .win { width:1440px; max-height:900px; overflow:hidden; background:var(--win); border-radius:14px;
+         box-shadow:0 24px 64px rgba(0,0,0,.35); }
+  .bar { display:flex; align-items:center; gap:8px; padding:12px 18px; border-bottom:1px solid var(--line); }
+  .dot { width:13px; height:13px; border-radius:50%; }
+  .title { flex:1; margin-left:12px; font:15px "DejaVu Sans Mono",monospace; color:var(--muted);
+           white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .badge { font:600 14px "DejaVu Sans",sans-serif; color:var(--accent); }
+  .msgs { padding:22px 28px 26px; display:flex; flex-direction:column; gap:12px; }
+  .m { display:flex; gap:14px; align-items:flex-start; }
+  .role { flex:0 0 110px; text-align:right; font:600 15px "DejaVu Sans Mono",monospace; color:var(--muted); padding-top:5px; }
+  .body { flex:1; white-space:pre-wrap; word-break:break-word; }
+  .assistant .body { }
+  .tool .body { font:19px "DejaVu Sans Mono",monospace; color:var(--tool); background:var(--toolbg);
+                border-radius:8px; padding:5px 12px; flex:0 1 auto; }
+  .error .body { font:17px "DejaVu Sans Mono",monospace; color:var(--err); background:var(--errbg); border-radius:8px; padding:5px 12px; }
+  .info .body, .result .body { color:var(--muted); font-size:17px; }
+  .result .body { color:var(--ok); font-weight:600; }
+  .result.bad .body { color:var(--err); }
+</style>
+</head>
+<body>
+<div class="win">
+  <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span>
+    <span class="title" id="cmd"></span><span class="badge">Claude Code · sandbox</span></div>
+  <div class="msgs" id="msgs"></div>
+</div>
+<script>
+// Everything shown comes from untrusted tool output: only textContent, never innerHTML.
+window.renderChat = (d) => {
+  if (d.theme === "light") document.body.classList.add("light");
+  document.getElementById("cmd").textContent = "$ " + d.cmd;
+  const box = document.getElementById("msgs");
+  const label = { info: "session", assistant: "claude", tool: "tool", error: "error", result: "done" };
+  for (const [role, text] of d.messages) {
+    const row = document.createElement("div");
+    row.className = "m " + role + (role === "result" && / error$/.test(text) ? " bad" : "");
+    const r = document.createElement("div"); r.className = "role"; r.textContent = label[role] || role;
+    const b = document.createElement("div"); b.className = "body"; b.textContent = text;
+    row.append(r, b); box.append(row);
+  }
+  if (d.exit) {
+    const row = document.createElement("div"); row.className = "m result bad";
+    const r = document.createElement("div"); r.className = "role"; r.textContent = "exit";
+    const b = document.createElement("div"); b.className = "body"; b.textContent = "✗ exit " + d.exit;
+    row.append(r, b); box.append(row);
+  }
+};
+</script>
+</body>
+</html>

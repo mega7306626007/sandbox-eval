@@ -80,7 +80,7 @@ def build(out):
             e["reasons"] = r["reasons"]
         if s.get("caption"):
             e["caption"] = s["caption"]
-        sh = [f"shots/{f}" for f in shots if re.fullmatch(rf"\d+-{re.escape(s['id'])}\.\w+\.png", f)]
+        sh = [f"shots/{f}" for f in shots if re.fullmatch(rf"\d+-{re.escape(s['id'])}(\.p\d+)?\.\w+\.png", f)]
         if sh:
             e["shots"] = sh
         steps.append(e)
@@ -145,7 +145,12 @@ def usage(plan, report, recs):
         lines.append(f"## {s.get('caption') or s['id']}")
         lines.append("")
         body = f"$ {r['cmd']}"
-        if s["phase"] == "run":
+        if r.get("transcript"):
+            body += "\n" + "\n".join(f"[{role}] {text}" for role, text in r["transcript"][:30])
+        elif r.get("pages"):
+            body += "\n" + "\n".join(f"{p.get('path')}  HTTP {p.get('status')}" + (f"  {p['error']}" if p.get("error") else "")
+                                      for p in r["pages"])
+        elif s["phase"] == "run":
             out = _output(r).split("\n")
             body += "\n" + "\n".join(out[:20]) + ("\n…" if len(out) > 20 else "")
         lines += [_block("sh", body), ""]

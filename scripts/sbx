@@ -31,6 +31,7 @@ def main():
     rp.add_argument("--open", action="store_true", help="open the rebuilt report.html")
     g = sub.add_parser("gc", help="remove leftover sbx containers, volumes and networks")
     g.add_argument("--backend", choices=["auto", *oci.ORDER], default="auto")
+    g.add_argument("--images", action="store_true", help="also remove sbx images built from older versions of images/")
     a = ap.parse_args()
 
     try:
@@ -56,7 +57,12 @@ def main():
                 report.open_page(a.dir)
             return report.EXIT[v]
         if a.cmd == "gc":
-            removed = oci.gc(oci.select(a.backend)["backend"])
+            bin = oci.select(a.backend)["backend"]
+            removed = oci.gc(bin)
+            if a.images:
+                for ref in oci.stale_images(bin, runner.ROOT):
+                    if oci.call(bin, ["rmi", ref], check=False).returncode == 0:
+                        removed.append(f"image:{ref}")
             print("\n".join(removed) or "nothing to clean up")
             return 0
     except (oci.SbxError, OSError, ValueError) as e:

@@ -9,7 +9,9 @@ KINDS = {"cli", "web", "library", "skill", "mcp-server"}
 BACKENDS = {"auto", "docker", "podman", "nerdctl"}
 RUNTIMES = {"default", "runsc", "kata"}
 BLOCKING = {"docker", "systemd", "kernel-module", "gpu"}
-EXPECT_KEYS = {"exit", "stdout_contains", "file_exists"}
+EXPECT_KEYS = {"exit", "stdout_contains", "file_exists", "page_contains"}
+CAPTURES = {"none", "terminal", "claude", "browser"}
+ACTIONS = {"click": 1, "fill": 2, "press": 2}  # action -> number of string arguments
 HOST_RE = re.compile(r"^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$")
 COMMIT_RE = re.compile(r"[0-9a-f]{7,40}")
 ID_RE = re.compile(r"[a-z0-9][a-z0-9-]{0,39}")
@@ -69,6 +71,38 @@ def unverified_reasons(plan, env_keys):
             out.append(f"needs {q} (outside the v0.1 container scope)")
         elif q.startswith("api-key:") and q[8:] not in env_keys:
             out.append(f"no API key {q[8:]}")
+    return out
+
+
+def check_browser(step):
+    """Errors for a capture: browser step."""
+    out = []
+    if step.get("phase") != "run":
+        out.append("browser capture needs phase run")
+    b = step.get("browser")
+    if not isinstance(b, dict):
+        return out + ["browser capture needs a browser object (port, pages)"]
+    port = b.get("port")
+    if not isinstance(port, int) or not 1 <= port <= 65535:
+        out.append("browser.port must be an integer 1-65535")
+    pages = b.get("pages")
+    if not isinstance(pages, list) or not 1 <= len(pages) <= 5:
+        return out + ["browser.pages must list 1-5 pages"]
+    for pg in pages:
+        if not isinstance(pg, dict) or not str(pg.get("path", "")).startswith("/"):
+            out.append("each browser page needs a path starting with /")
+            continue
+        if "wait_for" in pg and not isinstance(pg["wait_for"], str):
+            out.append("browser page wait_for must be a CSS selector string")
+        for a in pg.get("actions") or []:
+            ok = isinstance(a, dict) and len(a) == 1
+            if ok:
+                (name, arg), = a.items()
+                args = [arg] if isinstance(arg, str) else arg
+                ok = name in ACTIONS and isinstance(args, list) and len(args) == ACTIONS[name] \
+                    and all(isinstance(x, str) for x in args)
+            if not ok:
+                out.append('browser actions must be {"click": sel}, {"fill": [sel, text]} or {"press": [sel, key]}')
     return out
 
 
@@ -173,11 +207,13 @@ def validate(plan, root):
         except ValueError as e:
             err(f"{label}: {e}")
         cap = s.get("capture", "none")
-        if cap == "browser":
-            err(f"{label}: browser capture is planned for v0.2")
-        elif cap not in ("terminal", "none"):
-            err(f"{label}: capture must be terminal or none")
+        if cap not in CAPTURES:
+            err(f"{label}: capture must be one of {sorted(CAPTURES)}")
+        elif cap == "browser":
+            errors.extend(f"{label}: {m}" for m in check_browser(s))
         exp = s.get("expect") or {}
+        if "page_contains" in exp and cap != "browser":
+            err(f"{label}: expect.page_contains needs capture browser")
         if not isinstance(exp, dict) or set(exp) - EXPECT_KEYS:
             err(f"{label}: expect keys must be in {sorted(EXPECT_KEYS)}")
     n_run = sum(1 for s in steps if isinstance(s, dict) and s.get("phase") == "run")

@@ -1,0 +1,93 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/expressjs/express",
+    "commit": "43fca52d28a422c8be48fd489cbd4f2d6152bab6",
+    "license": "MIT"
+  },
+  "kind": "web",
+  "sandbox": {
+    "image": "base-node",
+    "limits": {
+      "cpus": 2,
+      "memory": "2g",
+      "timeout_total": "15m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": [
+        "npm"
+      ]
+    },
+    "run": {
+      "mode": "none"
+    }
+  },
+  "steps": [
+    {
+      "id": "install",
+      "phase": "install",
+      "run": "npm install --no-audit --no-fund",
+      "timeout": "8m"
+    },
+    {
+      "id": "auth-example",
+      "phase": "run",
+      "run": "node examples/auth/index.js",
+      "capture": "browser",
+      "caption": "Log in to the auth example in a real browser",
+      "browser": {
+        "port": 3000,
+        "pages": [
+          {
+            "path": "/login",
+            "wait_for": "form"
+          },
+          {
+            "path": "/login",
+            "wait_for": "form",
+            "actions": [
+              {
+                "fill": [
+                  "#username",
+                  "tj"
+                ]
+              },
+              {
+                "fill": [
+                  "#password",
+                  "foobar"
+                ]
+              },
+              {
+                "click": "input[type=submit]"
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "page_contains": "Authenticated as tj"
+      }
+    },
+    {
+      "id": "long-output",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "Long lines are folded by screen rows",
+      "run": "node -e \"for (let i = 0; i < 60; i++) console.log('line ' + i + ' ' + 'x'.repeat(230))\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "line 59"
+      }
+    }
+  ],
+  "capture": {
+    "presets": [
+      "raw"
+    ],
+    "theme": "light"
+  }
+}

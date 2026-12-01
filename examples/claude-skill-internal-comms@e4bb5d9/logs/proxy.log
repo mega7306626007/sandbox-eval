@@ -1,34 +1,34 @@
-DEBUG     Dec 01 07:04:56.270 [1]: sending stored logs
-NOTICE    Dec 01 07:04:56.270 [1]: Initializing tinyproxy ...
-NOTICE    Dec 01 07:04:56.270 [1]: Reloading config file (/tmp/tinyproxy.conf)
-WARNING   Dec 01 07:04:56.270 [1]: line 10: deprecated option FilterExtended, use FilterType
-NOTICE    Dec 01 07:04:56.270 [1]: Reloading config file finished
-DEBUG     Dec 01 07:04:56.270 [1]: done sending stored logs
-CONNECT   Dec 01 07:04:56.329 [1]: Connect (file descriptor 4): 127.0.0.1
-ERROR     Dec 01 07:04:56.329 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
-CONNECT   Dec 01 07:04:56.485 [1]: Connect (file descriptor 4): 10.89.1.2
-CONNECT   Dec 01 07:04:56.485 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
-CONNECT   Dec 01 07:04:56.515 [1]: Established connection to host "github.com" using file descriptor 5.
-CONNECT   Dec 01 07:04:57.835 [1]: Connect (file descriptor 4): 10.89.1.2
-CONNECT   Dec 01 07:04:57.837 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
-CONNECT   Dec 01 07:04:57.843 [1]: Connect (file descriptor 6): 10.89.1.2
-CONNECT   Dec 01 07:04:57.843 [1]: Request (file descriptor 6): CONNECT registry.npmjs.org:443 HTTP/1.1
-CONNECT   Dec 01 07:04:57.868 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
-CONNECT   Dec 01 07:04:57.870 [1]: Established connection to host "registry.npmjs.org" using file descriptor 7.
-DEBUG     Dec 01 07:05:08.495 [1]: sending stored logs
-NOTICE    Dec 01 07:05:08.495 [1]: Initializing tinyproxy ...
-NOTICE    Dec 01 07:05:08.495 [1]: Reloading config file (/tmp/tinyproxy.conf)
-WARNING   Dec 01 07:05:08.495 [1]: line 10: deprecated option FilterExtended, use FilterType
-NOTICE    Dec 01 07:05:08.495 [1]: Reloading config file finished
-DEBUG     Dec 01 07:05:08.495 [1]: done sending stored logs
-CONNECT   Dec 01 07:05:08.553 [1]: Connect (file descriptor 4): 127.0.0.1
-ERROR     Dec 01 07:05:08.553 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
-CONNECT   Dec 01 07:05:08.873 [1]: Connect (file descriptor 4): 10.89.1.2
-CONNECT   Dec 01 07:05:08.873 [1]: Connect (file descriptor 5): 10.89.1.2
-CONNECT   Dec 01 07:05:08.874 [1]: Request (file descriptor 4): CONNECT api.anthropic.com:443 HTTP/1.1
-CONNECT   Dec 01 07:05:08.874 [1]: Request (file descriptor 5): CONNECT api.anthropic.com:443 HTTP/1.1
-CONNECT   Dec 01 07:05:08.943 [1]: Established connection to host "api.anthropic.com" using file descriptor 6.
-CONNECT   Dec 01 07:05:08.944 [1]: Established connection to host "api.anthropic.com" using file descriptor 7.
-CONNECT   Dec 01 07:05:09.500 [1]: Connect (file descriptor 4): 10.89.1.2
-CONNECT   Dec 01 07:05:09.501 [1]: Request (file descriptor 4): CONNECT api.anthropic.com:443 HTTP/1.1
-CONNECT   Dec 01 07:05:09.543 [1]: Established connection to host "api.anthropic.com" using file descriptor 5.
+DEBUG     Dec 01 07:18:56.116 [1]: sending stored logs
+NOTICE    Dec 01 07:18:56.116 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 07:18:56.116 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 07:18:56.116 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 07:18:56.116 [1]: Reloading config file finished
+DEBUG     Dec 01 07:18:56.116 [1]: done sending stored logs
+CONNECT   Dec 01 07:18:56.186 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 07:18:56.186 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 07:18:56.322 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 07:18:56.322 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 07:18:56.364 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 07:18:58.549 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 07:18:58.549 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 07:18:58.555 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 07:18:58.556 [1]: Request (file descriptor 6): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 07:18:58.569 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
+CONNECT   Dec 01 07:18:58.576 [1]: Established connection to host "registry.npmjs.org" using file descriptor 7.
+DEBUG     Dec 01 07:19:08.615 [1]: sending stored logs
+NOTICE    Dec 01 07:19:08.615 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 07:19:08.615 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 07:19:08.615 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 07:19:08.615 [1]: Reloading config file finished
+DEBUG     Dec 01 07:19:08.615 [1]: done sending stored logs
+CONNECT   Dec 01 07:19:08.671 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 07:19:08.672 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 07:19:08.944 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 07:19:08.944 [1]: Connect (file descriptor 5): 10.89.1.2
+CONNECT   Dec 01 07:19:08.945 [1]: Request (file descriptor 4): CONNECT api.anthropic.com:443 HTTP/1.1
+CONNECT   Dec 01 07:19:08.945 [1]: Request (file descriptor 5): CONNECT api.anthropic.com:443 HTTP/1.1
+CONNECT   Dec 01 07:19:09.004 [1]: Established connection to host "api.anthropic.com" using file descriptor 7.
+CONNECT   Dec 01 07:19:09.007 [1]: Established connection to host "api.anthropic.com" using file descriptor 6.
+CONNECT   Dec 01 07:19:09.607 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 07:19:09.607 [1]: Request (file descriptor 4): CONNECT api.anthropic.com:443 HTTP/1.1
+CONNECT   Dec 01 07:19:09.651 [1]: Established connection to host "api.anthropic.com" using file descriptor 5.

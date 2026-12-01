@@ -9,6 +9,7 @@
 ![runtime](https://img.shields.io/badge/runtime-Podman%20%7C%20nerdctl%20%7C%20Docker-892CA0?logo=podman&logoColor=white)
 ![deps](https://img.shields.io/badge/dependencies-stdlib%20only-success)
 ![claude](https://img.shields.io/badge/Claude%20Code-skill-D97757)
+![license](https://img.shields.io/badge/license-Apache--2.0-blue)
 
 English · [한국어](README.ko.md)
 
@@ -228,4 +229,4 @@ scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # run-phase 
 
 ---
 
-<sub>Tested on macOS arm64 · Podman 6.0.1 rootless · Claude Code 2.1. License: to be decided before the first public release.</sub>
+<sub>Tested on macOS arm64 · Podman 6.0.1 rootless · Claude Code 2.1. Licensed under [Apache-2.0](LICENSE).</sub>

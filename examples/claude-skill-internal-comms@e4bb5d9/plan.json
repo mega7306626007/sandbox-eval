@@ -57,11 +57,12 @@
     {
       "id": "use-skill",
       "phase": "run",
-      "capture": "terminal",
+      "capture": "claude",
       "timeout": "8m",
       "caption": "Claude picks the internal-comms skill on its own and writes the update",
-      "run": "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude -p 'Write a 3P update for a team that shipped a container sandbox runner this week. Save it to update.md in the current folder.' --allowedTools 'Skill,Read,Write,Glob' --output-format stream-json --verbose > /work/claude.jsonl 2>&1; echo \"exit: $?\"; grep -o '\"skill\":\"internal-comms\"' /work/claude.jsonl | head -1; grep -o '\"is_error\":[a-z]*' /work/claude.jsonl | tail -1",
+      "run": "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude -p 'Write a 3P update for a team that shipped a container sandbox runner this week. Save it to update.md in the current folder.' --allowedTools 'Skill,Read,Write,Glob' --output-format stream-json --verbose",
       "expect": {
+        "exit": 0,
         "stdout_contains": "\"skill\":\"internal-comms\"",
         "file_exists": "update.md"
       }
