@@ -34,6 +34,15 @@
       }
     },
     {
+      "id": "node-fetch-via-proxy",
+      "phase": "install",
+      "run": "node -e \"fetch('https://registry.npmjs.org/cowsay').then(r=>{console.log(r.status);process.exit(r.ok?0:1)},e=>{console.log(e.cause?.code||e.message);process.exit(1)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "200"
+      }
+    },
+    {
       "id": "proxy-denies-other-domain",
       "phase": "install",
       "run": "node -e 'const s=require(\"net\").connect(3128,process.env.HTTPS_PROXY.split(\"//\")[1].split(\":\")[0],()=>s.write(\"CONNECT example.com:443 HTTP/1.1\\r\\nHost: example.com:443\\r\\n\\r\\n\"));s.on(\"data\",d=>{console.log(String(d).split(\"\\r\\n\")[0]);process.exit(0)})'",

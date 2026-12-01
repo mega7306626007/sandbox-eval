@@ -44,7 +44,7 @@ grep -i filtered out/<폴더>/logs/proxy.log
 | `EACCES`, `Permission denied` (전역 설치) | 시스템 경로에 쓰려 함 | `npm install -g`·`pip install`은 `/work/.global`로 가도록 설정돼 있음. `sudo`, `--prefix /usr/local` 등을 빼세요 |
 | `Read-only file system` | `/`, `/usr` 등에 쓰려 함 | `/work`, `/tmp`, `/home/sbx`만 쓰기 가능. 설치 경로를 바꾸는 옵션을 찾음 |
 | `apt-get: … Permission denied` | 시스템 패키지가 필요함 | 지원하지 않음. 필요한 라이브러리가 있는 기본 이미지를 추가 ([개발 가이드](development.md#기본-이미지-추가)) |
-| `wget: bad address`, Node `fetch failed` | busybox `wget`, Node 내장 `fetch`는 프록시 환경 변수를 따르지 않음 | 도구 문제. 다른 설치 방법을 찾거나 `failed`로 기록 |
+| `wget: bad address`, `ENOTFOUND <도메인>`인데 `proxy.log`에 기록이 없음 | busybox `wget`이나 프록시를 지원하지 않는 HTTP 라이브러리(Node `got` 등). Node 내장 `fetch`·`http`는 `NODE_USE_ENV_PROXY=1`로 프록시를 따름 | 도구 문제. 다른 설치 방법을 찾거나 `failed`로 기록 |
 | `Killed`, 종료 코드 137, 상태 `fail` | 메모리 한도 초과 | `limits.memory`를 늘림. 런타임 VM 메모리의 절반이 상한이므로 VM 메모리도 확인 |
 | 상태 `timeout` | 단계 제한 시간 초과 | `timeout`을 늘림 (네이티브 빌드는 `15m` 이상) |
 | `/work 사용량이 4096MB 초과` | 의존성이 매우 큼 | v0.1에서는 한도 고정 (`runner.py`의 `WORK_LIMIT_MB`) |

@@ -1,0 +1,23 @@
+{
+  "attempt": 2,
+  "started": "2026-12-01T04:35:01+00:00",
+  "plan_changes": [
+    {
+      "attempt": 2,
+      "note": "got는 프록시 환경변수를 무시함: NODE_USE_ENV_PROXY=1 추가, curl로 isitup.org 도달 여부 진단"
+    }
+  ],
+  "unverified": [],
+  "environment": {
+    "backend": "podman",
+    "version": "6.0.1",
+    "runtime": "default",
+    "rootless": true,
+    "arch": "arm64",
+    "memory_mb": 1944,
+    "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
+  },
+  "cleanup": {
+    "leftovers": []
+  }
+}

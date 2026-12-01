@@ -1,0 +1,93 @@
+{
+  "schema": "sandbox-eval/report/v1",
+  "source": {
+    "repo": "https://github.com/sindresorhus/slugify-cli",
+    "commit": "9d7cc5e95668085d73dd4229d8bb0365f4f32144",
+    "license": "MIT"
+  },
+  "environment": {
+    "backend": "podman",
+    "version": "6.0.1",
+    "runtime": "default",
+    "rootless": true,
+    "arch": "arm64",
+    "memory_mb": 1944,
+    "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
+  },
+  "verdict": "verified",
+  "summary": "설치 통과, 시연 4단계 중 4단계 통과",
+  "steps": [
+    {
+      "id": "_fetch",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 1.2
+    },
+    {
+      "id": "install",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 33.8
+    },
+    {
+      "id": "help",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.1,
+      "caption": "도움말과 옵션 확인",
+      "shots": [
+        "shots/01-help.raw.png"
+      ]
+    },
+    {
+      "id": "basic",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.2,
+      "caption": "악센트·기호를 URL용 슬러그로",
+      "shots": [
+        "shots/02-basic.raw.png"
+      ]
+    },
+    {
+      "id": "separator",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.1,
+      "caption": "--separator로 구분자 바꾸기",
+      "shots": [
+        "shots/03-separator.raw.png"
+      ]
+    },
+    {
+      "id": "no-lowercase",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.1,
+      "caption": "대소문자·camelCase 유지 옵션",
+      "shots": [
+        "shots/04-no-lowercase.raw.png"
+      ]
+    }
+  ],
+  "unverified": [],
+  "network": {
+    "install": "allowlist:npm,github",
+    "run": "none"
+  },
+  "attempts": 1,
+  "plan_changes": [],
+  "rejected_files": [],
+  "capture_error": null,
+  "error": null,
+  "interrupted": false,
+  "cleanup": {
+    "leftovers": []
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": "sandbox-eval/report/v1",
+  "source": {
+    "repo": "https://github.com/sindresorhus/is-up-cli",
+    "commit": "9c6e39128b1674507fe3cba1bdef0dd876c7d2a9",
+    "license": "MIT"
+  },
+  "environment": {
+    "backend": "podman",
+    "version": "6.0.1",
+    "runtime": "default",
+    "rootless": true,
+    "arch": "arm64",
+    "memory_mb": 1944,
+    "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
+  },
+  "verdict": "failed",
+  "summary": "설치 단계 실패로 시연하지 못함",
+  "steps": [
+    {
+      "id": "_fetch",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.8
+    },
+    {
+      "id": "install",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 39.6
+    },
+    {
+      "id": "live-check",
+      "phase": "install",
+      "status": "timeout",
+      "exit": 137,
+      "seconds": 60.1,
+      "reasons": [
+        "제한 시간 초과"
+      ],
+      "caption": "핵심 기능: isitup.org API로 사이트 상태 확인"
+    },
+    {
+      "id": "help",
+      "phase": "run",
+      "status": "skipped",
+      "exit": null,
+      "seconds": 0,
+      "reasons": [
+        "설치 실패"
+      ],
+      "caption": "도움말 출력"
+    },
+    {
+      "id": "version",
+      "phase": "run",
+      "status": "skipped",
+      "exit": null,
+      "seconds": 0,
+      "reasons": [
+        "설치 실패"
+      ],
+      "caption": "버전 확인"
+    },
+    {
+      "id": "no-arg",
+      "phase": "run",
+      "status": "skipped",
+      "exit": null,
+      "seconds": 0,
+      "reasons": [
+        "설치 실패"
+      ],
+      "caption": "URL 없이 실행하면 안내 후 종료 코드 1"
+    }
+  ],
+  "unverified": [],
+  "network": {
+    "install": "allowlist:npm,github",
+    "run": "none"
+  },
+  "attempts": 2,
+  "plan_changes": [
+    {
+      "attempt": 2,
+      "note": "got는 프록시 환경변수를 무시함: NODE_USE_ENV_PROXY=1 추가, curl로 isitup.org 도달 여부 진단"
+    }
+  ],
+  "rejected_files": [],
+  "capture_error": null,
+  "error": null,
+  "interrupted": false,
+  "cleanup": {
+    "leftovers": []
+  }
+}

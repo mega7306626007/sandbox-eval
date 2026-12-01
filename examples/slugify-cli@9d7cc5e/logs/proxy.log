@@ -1,0 +1,23 @@
+DEBUG     Dec 01 04:25:13.700 [1]: sending stored logs
+NOTICE    Dec 01 04:25:13.700 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 04:25:13.700 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 04:25:13.700 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 04:25:13.700 [1]: Reloading config file finished
+DEBUG     Dec 01 04:25:13.700 [1]: done sending stored logs
+CONNECT   Dec 01 04:25:13.763 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 04:25:13.763 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 04:25:13.901 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:25:13.901 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 04:25:13.920 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 04:25:15.383 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:25:15.385 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:25:15.393 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 04:25:15.393 [1]: Request (file descriptor 6): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:25:15.402 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
+CONNECT   Dec 01 04:25:15.402 [1]: Established connection to host "registry.npmjs.org" using file descriptor 7.
+CONNECT   Dec 01 04:25:48.056 [1]: Connect (file descriptor 9): 10.89.1.2
+CONNECT   Dec 01 04:25:48.056 [1]: Request (file descriptor 9): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:25:48.056 [1]: Connect (file descriptor 8): 10.89.1.2
+CONNECT   Dec 01 04:25:48.056 [1]: Request (file descriptor 8): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:25:48.064 [1]: Established connection to host "registry.npmjs.org" using file descriptor 11.
+CONNECT   Dec 01 04:25:48.064 [1]: Established connection to host "registry.npmjs.org" using file descriptor 10.

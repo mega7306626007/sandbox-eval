@@ -1,0 +1,90 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/sindresorhus/slugify-cli",
+    "commit": "9d7cc5e95668085d73dd4229d8bb0365f4f32144",
+    "license": "MIT"
+  },
+  "kind": "cli",
+  "requires": [],
+  "sandbox": {
+    "backend": "auto",
+    "runtime": "default",
+    "image": "base-node",
+    "limits": {
+      "cpus": 2,
+      "memory": "2g",
+      "timeout_total": "15m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": [
+        "npm",
+        "github"
+      ]
+    },
+    "run": {
+      "mode": "none"
+    }
+  },
+  "steps": [
+    {
+      "id": "install",
+      "phase": "install",
+      "run": "npm install --omit=dev --no-audit --no-fund && npm install -g .",
+      "timeout": "5m"
+    },
+    {
+      "id": "help",
+      "phase": "run",
+      "run": "slugify --help",
+      "capture": "terminal",
+      "caption": "도움말과 옵션 확인",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "--separator"
+      }
+    },
+    {
+      "id": "basic",
+      "phase": "run",
+      "run": "slugify 'Déjà Vu!'",
+      "capture": "terminal",
+      "caption": "악센트·기호를 URL용 슬러그로",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "deja-vu"
+      }
+    },
+    {
+      "id": "separator",
+      "phase": "run",
+      "run": "slugify 'Unicorns & Rainbows' --separator='_'",
+      "capture": "terminal",
+      "caption": "--separator로 구분자 바꾸기",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "unicorns_and_rainbows"
+      }
+    },
+    {
+      "id": "no-lowercase",
+      "phase": "run",
+      "run": "slugify 'fooBar Baz' --no-lowercase --no-decamelize",
+      "capture": "terminal",
+      "caption": "대소문자·camelCase 유지 옵션",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "fooBar-Baz"
+      }
+    }
+  ],
+  "capture": {
+    "presets": [
+      "raw"
+    ],
+    "theme": "dark"
+  }
+}

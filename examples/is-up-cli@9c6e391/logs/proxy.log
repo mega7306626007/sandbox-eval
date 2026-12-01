@@ -1,0 +1,115 @@
+DEBUG     Dec 01 04:31:45.092 [1]: sending stored logs
+NOTICE    Dec 01 04:31:45.092 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 04:31:45.092 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 04:31:45.092 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 04:31:45.092 [1]: Reloading config file finished
+DEBUG     Dec 01 04:31:45.092 [1]: done sending stored logs
+CONNECT   Dec 01 04:31:45.146 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 04:31:45.146 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 04:31:45.255 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:31:45.255 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 04:31:45.273 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 04:31:46.262 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:31:46.265 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:31:46.271 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 04:31:46.271 [1]: Request (file descriptor 6): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:31:46.282 [1]: Established connection to host "registry.npmjs.org" using file descriptor 7.
+CONNECT   Dec 01 04:31:46.282 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
+CONNECT   Dec 01 04:32:31.409 [1]: Connect (file descriptor 9): 10.89.1.2
+CONNECT   Dec 01 04:32:31.409 [1]: Connect (file descriptor 10): 10.89.1.2
+CONNECT   Dec 01 04:32:31.409 [1]: Connect (file descriptor 8): 10.89.1.2
+CONNECT   Dec 01 04:32:31.410 [1]: Connect (file descriptor 11): 10.89.1.2
+CONNECT   Dec 01 04:32:31.410 [1]: Connect (file descriptor 12): 10.89.1.2
+CONNECT   Dec 01 04:32:31.411 [1]: Connect (file descriptor 13): 10.89.1.2
+CONNECT   Dec 01 04:32:31.412 [1]: Connect (file descriptor 15): 10.89.1.2
+CONNECT   Dec 01 04:32:31.412 [1]: Connect (file descriptor 16): 10.89.1.2
+CONNECT   Dec 01 04:32:31.412 [1]: Connect (file descriptor 17): 10.89.1.2
+CONNECT   Dec 01 04:32:31.412 [1]: Connect (file descriptor 18): 10.89.1.2
+CONNECT   Dec 01 04:32:31.412 [1]: Connect (file descriptor 14): 10.89.1.2
+CONNECT   Dec 01 04:32:31.413 [1]: Connect (file descriptor 20): 10.89.1.2
+CONNECT   Dec 01 04:32:31.413 [1]: Connect (file descriptor 19): 10.89.1.2
+CONNECT   Dec 01 04:32:31.420 [1]: Request (file descriptor 8): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.420 [1]: Request (file descriptor 9): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.420 [1]: Request (file descriptor 19): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 18): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 10): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 17): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 16): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 15): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 11): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 12): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 13): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.421 [1]: Request (file descriptor 14): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.422 [1]: Request (file descriptor 20): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:32:31.429 [1]: Established connection to host "registry.npmjs.org" using file descriptor 29.
+CONNECT   Dec 01 04:32:31.429 [1]: Established connection to host "registry.npmjs.org" using file descriptor 28.
+CONNECT   Dec 01 04:32:31.429 [1]: Established connection to host "registry.npmjs.org" using file descriptor 26.
+CONNECT   Dec 01 04:32:31.429 [1]: Established connection to host "registry.npmjs.org" using file descriptor 22.
+CONNECT   Dec 01 04:32:31.429 [1]: Established connection to host "registry.npmjs.org" using file descriptor 21.
+CONNECT   Dec 01 04:32:31.430 [1]: Established connection to host "registry.npmjs.org" using file descriptor 27.
+CONNECT   Dec 01 04:32:31.432 [1]: Established connection to host "registry.npmjs.org" using file descriptor 33.
+CONNECT   Dec 01 04:32:31.432 [1]: Established connection to host "registry.npmjs.org" using file descriptor 30.
+CONNECT   Dec 01 04:32:31.432 [1]: Established connection to host "registry.npmjs.org" using file descriptor 23.
+CONNECT   Dec 01 04:32:31.432 [1]: Established connection to host "registry.npmjs.org" using file descriptor 24.
+CONNECT   Dec 01 04:32:32.439 [1]: Established connection to host "registry.npmjs.org" using file descriptor 25.
+CONNECT   Dec 01 04:32:32.439 [1]: Established connection to host "registry.npmjs.org" using file descriptor 32.
+CONNECT   Dec 01 04:32:32.439 [1]: Established connection to host "registry.npmjs.org" using file descriptor 31.
+DEBUG     Dec 01 04:35:07.119 [1]: sending stored logs
+NOTICE    Dec 01 04:35:07.119 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 04:35:07.119 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 04:35:07.119 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 04:35:07.119 [1]: Reloading config file finished
+DEBUG     Dec 01 04:35:07.119 [1]: done sending stored logs
+CONNECT   Dec 01 04:35:07.169 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 04:35:07.169 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 04:35:07.269 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:35:07.269 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 04:35:07.285 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 04:35:08.173 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:35:08.175 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:08.182 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 04:35:08.182 [1]: Request (file descriptor 6): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:08.191 [1]: Established connection to host "registry.npmjs.org" using file descriptor 7.
+CONNECT   Dec 01 04:35:08.191 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
+CONNECT   Dec 01 04:35:46.134 [1]: Connect (file descriptor 8): 10.89.1.2
+CONNECT   Dec 01 04:35:46.135 [1]: Connect (file descriptor 10): 10.89.1.2
+CONNECT   Dec 01 04:35:46.135 [1]: Connect (file descriptor 12): 10.89.1.2
+CONNECT   Dec 01 04:35:46.135 [1]: Connect (file descriptor 13): 10.89.1.2
+CONNECT   Dec 01 04:35:46.135 [1]: Connect (file descriptor 9): 10.89.1.2
+CONNECT   Dec 01 04:35:46.135 [1]: Connect (file descriptor 11): 10.89.1.2
+CONNECT   Dec 01 04:35:46.137 [1]: Connect (file descriptor 14): 10.89.1.2
+CONNECT   Dec 01 04:35:46.137 [1]: Connect (file descriptor 15): 10.89.1.2
+CONNECT   Dec 01 04:35:46.137 [1]: Connect (file descriptor 16): 10.89.1.2
+CONNECT   Dec 01 04:35:46.137 [1]: Connect (file descriptor 17): 10.89.1.2
+CONNECT   Dec 01 04:35:46.138 [1]: Connect (file descriptor 19): 10.89.1.2
+CONNECT   Dec 01 04:35:46.138 [1]: Connect (file descriptor 20): 10.89.1.2
+CONNECT   Dec 01 04:35:46.139 [1]: Connect (file descriptor 18): 10.89.1.2
+CONNECT   Dec 01 04:35:46.146 [1]: Request (file descriptor 9): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.146 [1]: Request (file descriptor 11): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.146 [1]: Request (file descriptor 15): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.146 [1]: Request (file descriptor 16): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.146 [1]: Request (file descriptor 17): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.146 [1]: Request (file descriptor 18): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.147 [1]: Request (file descriptor 10): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.147 [1]: Request (file descriptor 19): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.147 [1]: Request (file descriptor 13): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.148 [1]: Request (file descriptor 14): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.148 [1]: Request (file descriptor 8): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.148 [1]: Request (file descriptor 12): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.148 [1]: Request (file descriptor 20): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:46.165 [1]: Established connection to host "registry.npmjs.org" using file descriptor 26.
+CONNECT   Dec 01 04:35:46.165 [1]: Established connection to host "registry.npmjs.org" using file descriptor 28.
+CONNECT   Dec 01 04:35:46.165 [1]: Established connection to host "registry.npmjs.org" using file descriptor 31.
+CONNECT   Dec 01 04:35:46.165 [1]: Established connection to host "registry.npmjs.org" using file descriptor 23.
+CONNECT   Dec 01 04:35:46.165 [1]: Established connection to host "registry.npmjs.org" using file descriptor 24.
+CONNECT   Dec 01 04:35:46.166 [1]: Established connection to host "registry.npmjs.org" using file descriptor 33.
+CONNECT   Dec 01 04:35:46.166 [1]: Established connection to host "registry.npmjs.org" using file descriptor 21.
+CONNECT   Dec 01 04:35:46.167 [1]: Established connection to host "registry.npmjs.org" using file descriptor 27.
+CONNECT   Dec 01 04:35:46.167 [1]: Established connection to host "registry.npmjs.org" using file descriptor 22.
+CONNECT   Dec 01 04:35:46.167 [1]: Established connection to host "registry.npmjs.org" using file descriptor 25.
+CONNECT   Dec 01 04:35:47.188 [1]: Established connection to host "registry.npmjs.org" using file descriptor 29.
+CONNECT   Dec 01 04:35:47.190 [1]: Established connection to host "registry.npmjs.org" using file descriptor 32.
+CONNECT   Dec 01 04:35:47.190 [1]: Established connection to host "registry.npmjs.org" using file descriptor 30.
+CONNECT   Dec 01 04:35:47.798 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 04:35:47.798 [1]: Request (file descriptor 4): CONNECT isitup.org:443 HTTP/1.1
+CONNECT   Dec 01 04:35:47.991 [1]: Established connection to host "isitup.org" using file descriptor 5.

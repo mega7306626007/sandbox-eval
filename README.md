@@ -40,7 +40,7 @@ out/cowsay@eef317a/
 | 디스크 | 이미지 약 3GB (캡처 이미지 2.5GB 포함) |
 | 운영체제 | macOS, Linux. macOS에서는 Podman machine·Docker Desktop의 VM 위에서 돕니다 |
 
-검증된 환경은 macOS(arm64) + Podman 6.0.1 루트리스입니다. Docker·nerdctl은 같은 명령을 쓰도록 구현했지만 아직 실측하지 않았습니다.
+검증된 환경은 macOS(arm64) + Podman 6.0.1 루트리스이고, Claude Code 2.1에서 스킬로 불러 실제 저장소를 평가해 봤습니다. Docker·nerdctl은 같은 명령을 쓰도록 구현했지만 아직 실측하지 않았습니다.
 
 ## 빠른 시작
 
@@ -125,6 +125,7 @@ sbx run ──exec──▶  [샌드박스] ──설치 단계만──▶ [프
 
 | 문서 | 내용 |
 | --- | --- |
+| [평가 예시](examples/README.md) | 스킬로 실제 평가한 결과 폴더 (verified 1건, failed 1건) |
 | [사용 가이드](docs/usage.md) | 설치, 스킬 연결, 저장소 하나 평가하기 전 과정, 재시도 |
 | [계획 파일 작성](docs/plan.md) | `plan.json`의 모든 필드, 유형별 예시, 작성 요령 |
 | [결과물과 판정](docs/output.md) | 결과 폴더 구성, `report.json` 필드, 판정 규칙, 카드뉴스 표현 |
@@ -141,6 +142,7 @@ scripts/sbxlib/        런타임 드라이버, 계획 검사, 실행, 판정·�
 images/                샌드박스 기본 이미지, 허용 목록 프록시, 캡처 이미지
 profiles/              네트워크 허용 목록 (npm, pypi, github)
 tests/                 단위 시험, 종단·격리 시험 계획
+examples/              스킬로 실제 평가한 결과 폴더
 docs/                  사용·계획·결과·보안·문제 해결·개발 문서, design/ 설계 기록
 SKILL.md               Claude 스킬 절차와 금지 사항
 ```
