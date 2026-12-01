@@ -169,7 +169,8 @@ class Sandbox:
         env = {"HOME": "/home/sbx", "USER": "sbx", "PATH": SANDBOX_PATH, "PS1": r"sbx@sandbox:\w$ ",
                "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy, "http_proxy": proxy, "https_proxy": proxy,
                "npm_config_prefix": "/work/.global", "PIP_USER": "1", "PYTHONUSERBASE": "/work/.global",
-               "NODE_USE_ENV_PROXY": "1"}  # Node 내장 fetch·http가 HTTPS_PROXY를 따르게 함
+               "NODE_USE_ENV_PROXY": "1",  # Node 내장 fetch·http가 HTTPS_PROXY를 따르게 함
+               "NODE_OPTIONS": "--disable-warning=UNDICI-EHPA"}  # 위 설정의 실험 기능 경고가 모든 출력에 섞이지 않게
         envargs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
         if env_file:  # 파일 경로로 넘겨 키 값이 호스트 프로세스 목록에 보이지 않게 한다
             envargs += ["--env-file", env_file]

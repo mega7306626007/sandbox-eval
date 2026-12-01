@@ -150,7 +150,8 @@ def run(args):
         base_tag, meta["environment"]["image_digest"] = image(sbx, sb["image"])
         sbx.proxy_image, _ = image(sbx, "proxy")
         sbx.create(base_tag, f"{mem_mb}m", lim.get("cpus", 2), args.env_file)
-        sbx.start_proxy(P.hosts(plan, ROOT))
+        inst_mode = ((plan.get("network") or {}).get("install") or {}).get("mode", "allowlist")
+        sbx.start_proxy("*" if inst_mode == "open" else P.hosts(plan, ROOT))
 
         repo, commit = shlex.quote(src["repo"]), src["commit"]
         fetch = {"id": "_fetch", "phase": "install",
@@ -173,8 +174,11 @@ def run(args):
             ok = status == "pass"
 
         proxy_log.write(sbx.stop_proxy())
-        if ok and ((plan.get("network") or {}).get("run") or {}).get("mode") == "open":
+        run_mode = ((plan.get("network") or {}).get("run") or {}).get("mode", "none")
+        if ok and run_mode == "open":
             sbx.start_proxy("*")
+        elif ok and run_mode == "allowlist":
+            sbx.start_proxy(P.hosts(plan, ROOT, "run"))
 
         items = []
         for step in [s for s in plan["steps"] if s["phase"] == "run"]:

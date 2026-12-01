@@ -56,7 +56,7 @@ grep -i filtered out/<폴더>/logs/proxy.log
 | --- | --- | --- |
 | `command not found` | 실행 파일 이름이 다르거나 설치 위치가 `PATH` 밖 | `package.json`의 `bin`, `pyproject.toml`의 `scripts` 확인. `ls /work/.global/bin`을 설치 단계에 넣어 확인 |
 | `출력에 '…' 없음`인데 화면에는 보임 | 문자열이 색상 코드로 쪼개짐, 또는 대소문자 차이 | 색상 코드는 지운 뒤 비교함. 더 짧은 핵심 단어로 바꿈 |
-| `ENOTFOUND`, `ENETUNREACH` | 실행 중 네트워크가 필요함 | 설치 단계에서 미리 받거나, `run.mode: open` + `--allow-open` |
+| `ENOTFOUND`, `ENETUNREACH` | 실행 중 네트워크가 필요함 | 설치 단계에서 미리 받거나, `run.mode: allowlist` + `extra_hosts`로 그 도메인만 열고 `--allow-run-hosts`. 도메인을 특정할 수 없으면 `open` + `--allow-open` |
 | 출력 줄바꿈이 이상함 | 터미널 폭 100열 고정 | 정상 동작. 스크린샷도 100열 기준 |
 | `파일 … 없음` | `file_exists` 상대 경로는 `/work/src` 기준 | 경로 확인. `/tmp`에 만들었다면 절대 경로로 |
 | 대화형 입력을 기다리다 `timeout` | 표준 입력이 없음 | `--yes`, `-y` 같은 비대화형 옵션을 쓰거나 `printf 'y\n' \| 명령` |

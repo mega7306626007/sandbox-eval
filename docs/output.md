@@ -68,6 +68,7 @@ out/cowsay@eef317a/
 | --- | --- |
 | `environment.image_digest` | 샌드박스 기본 이미지 ID. 같은 이미지로 재현했는지 확인할 때 씀 |
 | `environment.memory_mb` | 실제로 적용한 메모리 한도 |
+| `network.install` / `network.run` | `none`, `open`, `allowlist:<프로필·도메인>` |
 | `steps[].id = "_fetch"` | 실행기가 넣는 저장소 받기 단계. 계획에는 없음 |
 | `steps[].status` | `pass` `fail` `timeout` `skipped` |
 | `steps[].reasons` | 실패 이유 (`종료 코드 1 (기대 0)`, `출력에 'Usage' 없음` 등) |

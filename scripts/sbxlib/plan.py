@@ -48,10 +48,10 @@ def profiles(root):
     return {f[:-4] for f in os.listdir(os.path.join(root, "profiles")) if f.endswith(".txt")}
 
 
-def hosts(plan, root):
-    """설치 단계에 허용할 도메인: 프로필 + extra_hosts + 저장소 호스트."""
-    inst = (plan.get("network") or {}).get("install") or {}
-    out = {urlparse(plan["source"]["repo"]).hostname}
+def hosts(plan, root, phase="install"):
+    """단계별 허용 도메인: 프로필 + extra_hosts (+ 설치 단계는 저장소 호스트)."""
+    inst = (plan.get("network") or {}).get(phase) or {}
+    out = {urlparse(plan["source"]["repo"]).hostname} if phase == "install" else set()
     for p in inst.get("profiles") or []:
         with open(os.path.join(root, "profiles", f"{p}.txt"), encoding="utf-8") as f:
             out |= {ln.strip() for ln in f if ln.strip() and not ln.startswith("#")}
@@ -114,8 +114,11 @@ def validate(plan, root):
 
     net = plan.get("network") or {}
     inst = net.get("install") or {}
-    if inst.get("mode", "allowlist") != "allowlist":
-        err("network.install.mode는 allowlist만 허용")
+    inst_mode = inst.get("mode", "allowlist")
+    if inst_mode not in ("allowlist", "open"):
+        err("network.install.mode는 allowlist 또는 open")
+    elif inst_mode == "open":
+        warn("allow-open", "설치 단계에서 모든 외부 HTTP(S) 접속 허용")
     for p in inst.get("profiles") or []:
         if p not in profiles(root):
             err(f"없는 네트워크 프로필: {p} (있는 것: {sorted(profiles(root))})")
@@ -124,11 +127,26 @@ def validate(plan, root):
         err("extra_hosts는 정확한 호스트 이름만 (와일드카드 불가)")
     elif extra:
         warn("allow-extra-hosts", f"프로필 밖 도메인 허용: {', '.join(extra)}")
-    run_mode = (net.get("run") or {}).get("mode", "none")
-    if run_mode not in ("none", "open"):
-        err("network.run.mode는 none 또는 open")
+    run = net.get("run") or {}
+    run_mode = run.get("mode", "none")
+    if run_mode not in ("none", "allowlist", "open"):
+        err("network.run.mode는 none, allowlist, open 중 하나")
     elif run_mode == "open":
-        warn("allow-open", "실행 단계에서 외부 HTTP(S) 접속 허용")
+        warn("allow-open", "실행 단계에서 모든 외부 HTTP(S) 접속 허용")
+    elif run_mode == "allowlist":
+        for p in run.get("profiles") or []:
+            if p not in profiles(root):
+                err(f"network.run: 없는 네트워크 프로필 {p}")
+        run_hosts = run.get("extra_hosts") or []
+        if any(not HOST_RE.match(str(h)) for h in run_hosts):
+            err("network.run.extra_hosts는 정확한 호스트 이름만 (와일드카드 불가)")
+        elif not run_hosts and not run.get("profiles"):
+            err("network.run.mode가 allowlist면 profiles나 extra_hosts가 필요함")
+        else:
+            names = ", ".join((run.get("profiles") or []) + run_hosts)
+            warn("allow-run-hosts", f"실행 단계에서 외부 접속 허용: {names}")
+    elif run.get("profiles") or run.get("extra_hosts"):
+        err("network.run의 profiles·extra_hosts는 mode가 allowlist일 때만")
 
     steps = plan.get("steps")
     if not isinstance(steps, list) or not steps:

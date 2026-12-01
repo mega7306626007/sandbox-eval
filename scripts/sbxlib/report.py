@@ -51,6 +51,13 @@ def _output(rec):
     return strip_ansi((rec.get("stdout") or "") + (rec.get("stderr") or "")).strip("\n")
 
 
+def _net(phase, default):
+    mode = phase.get("mode", default)
+    if mode != "allowlist":
+        return mode
+    return "allowlist:" + ",".join((phase.get("profiles") or []) + (phase.get("extra_hosts") or []))
+
+
 def build(out):
     with open(os.path.join(out, "plan.json"), encoding="utf-8") as f:
         plan = json.load(f)
@@ -99,8 +106,8 @@ def build(out):
         "steps": steps,
         "unverified": unverified,
         "network": {
-            "install": "allowlist:" + ",".join((net.get("install") or {}).get("profiles") or []),
-            "run": (net.get("run") or {}).get("mode", "none"),
+            "install": _net(net.get("install") or {}, "allowlist"),
+            "run": _net(net.get("run") or {}, "none"),
         },
         "attempts": att,
         "plan_changes": meta.get("plan_changes", []),

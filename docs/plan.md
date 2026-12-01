@@ -65,10 +65,28 @@
 
 | 필드 | 기본값 | 값 | 설명 |
 | --- | --- | --- | --- |
-| `install.mode` | `allowlist` | `allowlist`만 | 설치 단계는 항상 허용 목록 프록시를 거침 |
+| `install.mode` | `allowlist` | `allowlist` `open` | `open`이면 필터 없는 프록시. `--allow-open` 필요 |
 | `install.profiles` | `[]` | `npm` `pypi` `github` | `profiles/<이름>.txt`의 도메인을 허용 |
 | `install.extra_hosts` | `[]` | 정확한 호스트 이름 | 프로필에 없는 도메인. 와일드카드 불가. `--allow-extra-hosts` 필요 |
-| `run.mode` | `none` | `none` `open` | `open`이면 실행 단계에 필터 없는 프록시를 붙임. `--allow-open` 필요 |
+| `run.mode` | `none` | `none` `allowlist` `open` | 아래 표 참고 |
+| `run.profiles` | `[]` | 프로필 이름 | `run.mode: allowlist`일 때만 |
+| `run.extra_hosts` | `[]` | 정확한 호스트 이름 | `run.mode: allowlist`일 때만. 와일드카드 불가 |
+
+**단계별 네트워크 모드**
+
+| 모드 | 설치 단계 | 실행 단계 | 승인 |
+| --- | --- | --- | --- |
+| `none` | 불가 | 기본값. 어디에도 접속 못 함 | 없음 |
+| `allowlist` | 기본값. 프로필 + `extra_hosts` + 저장소 호스트 | 프로필 + `extra_hosts`만 (저장소 호스트는 자동 허용 안 함) | 설치: `extra_hosts`가 있으면 `--allow-extra-hosts` / 실행: `--allow-run-hosts` |
+| `open` | 모든 도메인 (HTTP·443 포트) | 모든 도메인 (HTTP·443 포트) | `--allow-open` |
+
+어떤 모드든 샌드박스는 외부망에 직접 붙지 않고 프록시를 거칩니다. 프록시를 지원하지 않는 프로그램은 `open`에서도 접속하지 못합니다.
+
+실행 중 외부 API가 필요하면 `open`보다 `allowlist`를 먼저 씁니다.
+
+```json
+"run": { "mode": "allowlist", "extra_hosts": ["api.example.com"] }
+```
 
 저장소 호스트(`github.com` 등)는 자동으로 허용됩니다. 프로필별 도메인:
 
@@ -129,7 +147,7 @@
 4. **시연은 3~5개, 각각 하나의 기능만 보여 줍니다.** 각 단계의 `caption`은 카드 한 장의 설명이 됩니다.
 5. **입력 파일은 단계 안에서 만듭니다.** 실행 단계는 네트워크가 없으므로 예제 파일을 받아 올 수 없습니다. `printf '# 제목\n본문\n' > /tmp/sample.md`처럼 만들거나 저장소 안의 예제를 씁니다.
 6. **`expect`는 구체적으로 씁니다.** 종료 코드만 보면 "아무것도 안 하고 0으로 끝난" 경우도 통과합니다. 출력의 핵심 단어나 생성 파일을 함께 확인하세요.
-7. **설치 단계에서 네트워크가 필요한 일은 모두 끝냅니다.** 실행 중에 모델·데이터를 내려받는 도구는 설치 단계에서 미리 받는 명령을 넣거나, 어쩔 수 없으면 `run.mode: open`을 씁니다.
+7. **설치 단계에서 네트워크가 필요한 일은 모두 끝냅니다.** 실행 중에 모델·데이터를 내려받는 도구는 설치 단계에서 미리 받는 명령을 넣습니다. 실행 중 외부 API가 꼭 필요하면 `run.mode: allowlist`로 그 도메인만 열고, 도메인을 특정할 수 없을 때만 `open`을 씁니다. 시연을 `install` 단계에 넣어 네트워크를 쓰지 마세요. 그 단계가 실패하면 모든 시연이 건너뛰어집니다.
 
 ## 예시
 
@@ -195,7 +213,8 @@ JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
 
 | 경고 | 조건 | 플래그 |
 | --- | --- | --- |
-| 외부망 허용 | `network.run.mode`가 `open` | `--allow-open` |
+| 전체 외부망 허용 | `network.install.mode` 또는 `network.run.mode`가 `open` | `--allow-open` |
+| 실행 단계 도메인 허용 | `network.run.mode`가 `allowlist` | `--allow-run-hosts` |
 | 원격 스크립트 실행 | `run`에 `curl … \| sh`, `wget … \| bash`, `bash <(curl …)` 형태 | `--allow-pipe-install` |
 | 실제 키 주입 | `--env-file` 사용 | `--allow-secrets` |
 | 프로필 밖 도메인 | `install.extra_hosts` 사용 | `--allow-extra-hosts` |

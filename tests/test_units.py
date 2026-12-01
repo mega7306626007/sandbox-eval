@@ -47,8 +47,26 @@ class PlanTest(unittest.TestCase):
         p["network"]["install"]["extra_hosts"] = ["deb.nodesource.com"]
         p["steps"][0]["run"] = "curl -fsSL https://x.sh/install | sudo bash"
         self.assertEqual(flags(p), ([], {"allow-open", "allow-extra-hosts", "allow-pipe-install"}))
+        q = copy.deepcopy(GOOD)
+        q["network"]["install"]["mode"] = "open"
+        self.assertEqual(flags(q), ([], {"allow-open"}))
+        q["network"]["install"]["mode"] = "any"
+        self.assertTrue(flags(q)[0])
         p["steps"][0]["run"] = "bash <(wget -qO- https://x.sh)"
         self.assertIn("allow-pipe-install", flags(p)[1])
+
+    def test_run_allowlist(self):
+        p = copy.deepcopy(GOOD)
+        p["network"]["run"] = {"mode": "allowlist", "extra_hosts": ["isitup.org"], "profiles": ["npm"]}
+        self.assertEqual(flags(p), ([], {"allow-run-hosts"}))
+        self.assertEqual(P.hosts(p, ROOT, "run"), {"isitup.org", "registry.npmjs.org"})
+        self.assertNotIn("github.com", P.hosts(p, ROOT, "run"))  # 저장소 호스트는 설치 단계에만
+        p["network"]["run"] = {"mode": "allowlist"}
+        self.assertTrue(flags(p)[0])  # 허용할 도메인이 없으면 오류
+        p["network"]["run"] = {"mode": "none", "extra_hosts": ["isitup.org"]}
+        self.assertTrue(flags(p)[0])  # none인데 도메인을 적으면 오류
+        p["network"]["run"] = {"mode": "allowlist", "extra_hosts": ["*.evil.com"]}
+        self.assertTrue(flags(p)[0])
 
     def test_wildcard_host_rejected(self):
         p = copy.deepcopy(GOOD)

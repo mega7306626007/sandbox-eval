@@ -22,7 +22,7 @@ def main():
     r.add_argument("--out", default="out")
     r.add_argument("--env-file", help="실제 API 키 (KEY=VALUE). --allow-secrets 필요")
     r.add_argument("--note", help="이번 시도에서 계획을 고친 내용")
-    for flag in ("allow-open", "allow-pipe-install", "allow-secrets", "allow-extra-hosts"):
+    for flag in ("allow-open", "allow-run-hosts", "allow-pipe-install", "allow-secrets", "allow-extra-hosts"):
         r.add_argument(f"--{flag}", action="store_true")
     rp = sub.add_parser("report", help="report.json·usage.md 다시 생성")
     rp.add_argument("dir")

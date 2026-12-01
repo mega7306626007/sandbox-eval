@@ -94,7 +94,8 @@ ln -s "$PWD" ~/.claude/skills/sandbox-eval
 | `--out <폴더>` | 결과 상위 폴더 (기본 `out`) |
 | `--note "<내용>"` | 이번 시도에서 계획을 고친 내용. 리포트에 기록 |
 | `--env-file <파일>` | 실제 API 키 주입 (`KEY=VALUE`). `--allow-secrets` 필요 |
-| `--allow-open` | 실행 단계 외부 HTTP(S) 허용 |
+| `--allow-open` | 설치 또는 실행 단계의 모든 외부 HTTP(S) 허용 (`mode: open`) |
+| `--allow-run-hosts` | 실행 단계에서 지정한 도메인만 허용 (`run.mode: allowlist`) |
 | `--allow-pipe-install` | `curl … \| sh` 형태 설치 허용 |
 | `--allow-extra-hosts` | 프로필 밖 도메인 허용 |
 | `--allow-secrets` | `--env-file` 사용 허용 |
@@ -153,6 +154,7 @@ SKILL.md               Claude 스킬 절차와 금지 사항
 python3 -m unittest discover tests            # 단위 시험 (런타임 불필요)
 scripts/sbx run tests/e2e_cowsay.json         # 종단 시험: verified 기대
 scripts/sbx run tests/e2e_isolation.json      # 격리 시험: 시연 4단계 모두 차단, failed 기대
+scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts   # 실행 단계 허용 목록: verified 기대
 ```
 
 ## 라이선스

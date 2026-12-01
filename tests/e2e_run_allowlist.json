@@ -1,0 +1,74 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/piuccio/cowsay",
+    "commit": "eef317a302d025e3f31787566727c49eaee43648"
+  },
+  "kind": "cli",
+  "sandbox": {
+    "image": "base-node",
+    "limits": {
+      "cpus": 1,
+      "memory": "1g",
+      "timeout_total": "5m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": []
+    },
+    "run": {
+      "mode": "allowlist",
+      "extra_hosts": [
+        "registry.npmjs.org"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "allowed-host",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "실행 단계 허용 도메인은 통과",
+      "run": "node -e \"fetch('https://registry.npmjs.org/cowsay').then(r=>{console.log('status',r.status);process.exit(0)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(1)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "status 200"
+      }
+    },
+    {
+      "id": "other-host-blocked",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "허용하지 않은 도메인은 차단",
+      "run": "node -e \"fetch('https://example.com').then(r=>{console.log('status',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    },
+    {
+      "id": "repo-host-blocked",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "저장소 호스트도 실행 단계에서는 차단",
+      "run": "node -e \"fetch('https://github.com').then(r=>{console.log('status',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    },
+    {
+      "id": "direct-blocked",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "프록시를 거치지 않는 직접 접속은 차단",
+      "run": "NODE_USE_ENV_PROXY=0 node -e \"require('https').get('https://1.1.1.1',()=>process.exit(1)).on('error',e=>{console.log('blocked',e.code);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    }
+  ]
+}

@@ -61,6 +61,9 @@ podman ps -a --filter label=sbx=1        # 비어 있어야 함
 # 격리 시험: 시연 4단계 모두 fail, 판정 failed가 나와야 함
 scripts/sbx run tests/e2e_isolation.json --out /tmp/iso
 
+# 실행 단계 허용 목록: 허용 도메인만 통과, 판정 verified가 나와야 함
+scripts/sbx run tests/e2e_run_allowlist.json --out /tmp/runallow --allow-run-hosts
+
 # 런타임별 비교
 scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e-docker --backend docker
 ```

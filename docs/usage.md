@@ -227,7 +227,7 @@ scripts/sbx run plan.json --env-file /tmp/keys.env --allow-secrets
 ```
 
 - 키 파일의 변수는 샌드박스 컨테이너에만 들어갑니다. 값이 호스트 프로세스 목록에 보이지 않도록 파일 경로로 넘깁니다.
-- 실행 단계는 기본적으로 네트워크가 끊겨 있습니다. 외부 API를 불러야 하면 계획의 `network.run.mode`를 `open`으로 바꾸고 `--allow-open`도 붙여야 합니다.
+- 실행 단계는 기본적으로 네트워크가 끊겨 있습니다. 외부 API를 불러야 하면 `"run": {"mode": "allowlist", "extra_hosts": ["api.openai.com"]}`처럼 그 도메인만 열고 `--allow-run-hosts`를 붙입니다.
 - 키가 리포트에 기록되지는 않지만, 도구가 키를 출력하면 로그와 스크린샷에 찍힐 수 있습니다. 결과를 공유하기 전에 확인하세요.
 
 ## 6. 정리

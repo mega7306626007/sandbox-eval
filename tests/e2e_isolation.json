@@ -55,7 +55,7 @@
       "id": "direct-internet",
       "phase": "run",
       "capture": "terminal",
-      "run": "node -e 'require(\"https\").get(\"https://1.1.1.1\",()=>process.exit(0)).on(\"error\",e=>{console.log(e.code);process.exit(1)})'",
+      "run": "NODE_USE_ENV_PROXY=0 node -e 'require(\"https\").get(\"https://1.1.1.1\",()=>process.exit(0)).on(\"error\",e=>{console.log(e.code);process.exit(1)})'",
       "expect": {
         "exit": 0
       }
