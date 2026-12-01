@@ -1,15 +1,18 @@
 # 평가 예시
 
-Claude Code에서 스킬로 실제 평가한 결과 폴더입니다 (2026-12-01, macOS arm64, Podman 6.0.1 루트리스). 사람은 저장소 주소를 주고 계획을 승인하기만 했고, 분석·계획 작성·실행·재시도는 Claude가 `SKILL.md` 절차대로 했습니다.
+실제 평가한 결과 폴더입니다 (2026-12-01, macOS arm64, Podman 6.0.1 루트리스). `slugify-cli`와 `is-up-cli`는 Claude Code에서 스킬로 평가했습니다. 사람은 저장소 주소를 주고 계획을 승인하기만 했고, 분석·계획 작성·실행·재시도는 Claude가 `SKILL.md` 절차대로 했습니다.
 
 | 폴더 | 판정 | 요약 |
 | --- | --- | --- |
 | [`slugify-cli@9d7cc5e`](slugify-cli@9d7cc5e/usage.md) | `verified` | 첫 시도에 설치와 시연 4단계 모두 통과. 스크린샷 4장 |
+| [`python-tabulate@268615a`](python-tabulate@268615a/usage.md) | `verified` | `base-python` 이미지 검증. `pip install .`(빌드 의존성 포함)과 시연 5단계 통과. 표 스크린샷 5장 |
 | [`is-up-cli@9c6e391`](is-up-cli@9c6e391/report.json) | `failed` | 설치는 됐지만 핵심 기능이 외부 API(`isitup.org`)에 의존함. 2회 시도 후 실패로 기록 |
 
 ## 볼 것
 
 **slugify-cli**: 정상 흐름입니다. `usage.md`에는 통과한 명령과 출력만 실렸습니다.
+
+**python-tabulate**: Python 도구 예시입니다. `tests/e2e_python.json`을 실행기로 직접 돌렸습니다(스킬 대화 없이). `attempts`가 2인 것은 캡처의 줄 간격을 고친 뒤 스크린샷을 다시 찍었기 때문이고, 계획은 바꾸지 않았습니다.
 
 **is-up-cli**: 실패를 어떻게 기록하는지 보여 줍니다.
 

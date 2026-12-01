@@ -58,6 +58,9 @@ python3 -m unittest discover tests -v
 scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e
 podman ps -a --filter label=sbx=1        # 비어 있어야 함
 
+# Python(base-python) 종단 시험: verified
+scripts/sbx run tests/e2e_python.json --out /tmp/e2e-py
+
 # 격리 시험: 시연 4단계 모두 fail, 판정 failed가 나와야 함
 scripts/sbx run tests/e2e_isolation.json --out /tmp/iso
 

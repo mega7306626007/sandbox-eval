@@ -126,7 +126,7 @@ sbx run ──exec──▶  [샌드박스] ──설치 단계만──▶ [프
 
 | 문서 | 내용 |
 | --- | --- |
-| [평가 예시](examples/README.md) | 스킬로 실제 평가한 결과 폴더 (verified 1건, failed 1건) |
+| [평가 예시](examples/README.md) | 실제 평가한 결과 폴더 (Node verified 1건, Python verified 1건, failed 1건) |
 | [사용 가이드](docs/usage.md) | 설치, 스킬 연결, 저장소 하나 평가하기 전 과정, 재시도 |
 | [계획 파일 작성](docs/plan.md) | `plan.json`의 모든 필드, 유형별 예시, 작성 요령 |
 | [결과물과 판정](docs/output.md) | 결과 폴더 구성, `report.json` 필드, 판정 규칙, 카드뉴스 표현 |
@@ -153,6 +153,7 @@ SKILL.md               Claude 스킬 절차와 금지 사항
 ```sh
 python3 -m unittest discover tests            # 단위 시험 (런타임 불필요)
 scripts/sbx run tests/e2e_cowsay.json         # 종단 시험: verified 기대
+scripts/sbx run tests/e2e_python.json         # Python 종단 시험: verified 기대
 scripts/sbx run tests/e2e_isolation.json      # 격리 시험: 시연 4단계 모두 차단, failed 기대
 scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts   # 실행 단계 허용 목록: verified 기대
 ```

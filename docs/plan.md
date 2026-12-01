@@ -173,23 +173,32 @@
 
 ### Python CLI
 
+`tests/e2e_python.json`의 일부입니다. Podman에서 `verified`로 확인했습니다 (`examples/python-tabulate@268615a`).
+
 ```json
 {
   "schema": "sandbox-eval/plan/v1",
-  "source": { "repo": "https://github.com/<owner>/<tool>", "commit": "<40자리>" },
+  "source": { "repo": "https://github.com/astanin/python-tabulate", "commit": "268615a5c27dc40e5c22454c07b44d5c50410da0", "license": "MIT" },
   "kind": "cli",
-  "sandbox": { "image": "base-python" },
+  "sandbox": { "image": "base-python", "limits": { "cpus": 2, "memory": "2g", "timeout_total": "15m" } },
   "network": { "install": { "mode": "allowlist", "profiles": ["pypi"] }, "run": { "mode": "none" } },
   "steps": [
-    { "id": "install", "phase": "install", "run": "pip install --no-cache-dir .", "timeout": "10m" },
-    { "id": "help", "phase": "run", "run": "tool --help", "capture": "terminal",
-      "caption": "도움말", "expect": { "stdout_contains": "Usage" } },
-    { "id": "convert", "phase": "run", "capture": "terminal",
-      "run": "printf '# 제목\\n본문\\n' > /tmp/in.md && tool convert /tmp/in.md -o out.html",
-      "caption": "마크다운을 HTML로 변환", "expect": { "exit": 0, "file_exists": "out.html" } }
+    { "id": "install", "phase": "install", "run": "pip install --no-cache-dir --no-warn-script-location .", "timeout": "10m" },
+    { "id": "help", "phase": "run", "run": "tabulate --help", "capture": "terminal",
+      "caption": "도움말", "expect": { "exit": 0, "stdout_contains": "Usage: tabulate" } },
+    { "id": "csv-markdown", "phase": "run", "capture": "terminal",
+      "run": "printf 'lang,stars\\nPython,3\\nRust,2\\n' | tabulate -r csv -1 -f github",
+      "caption": "CSV를 마크다운 표로", "expect": { "exit": 0, "stdout_contains": "| Python" } },
+    { "id": "html-file", "phase": "run", "capture": "terminal",
+      "run": "printf 'a b\\n1 2\\n' | tabulate -1 -f html -o table.html && cat table.html",
+      "caption": "-o로 HTML 파일 저장", "expect": { "exit": 0, "file_exists": "table.html", "stdout_contains": "<table>" } }
   ]
 }
 ```
+
+- `pip install .`은 빌드 의존성(이 저장소는 `flit_scm`)도 PyPI에서 받으므로 `pypi` 프로필이 필요합니다. 버전은 샌드박스에 받은 저장소의 git 정보로 정해집니다(`0.10.1.dev79+g268615a5c`).
+- `PIP_USER=1`, `PYTHONUSERBASE=/work/.global`이 기본이라 명령은 `/work/.global/bin`에 설치되고 이름만으로 실행됩니다.
+- 입력 데이터는 `printf … |`로 단계 안에서 만듭니다.
 
 JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
 

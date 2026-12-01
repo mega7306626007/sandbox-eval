@@ -1,0 +1,99 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/astanin/python-tabulate",
+    "commit": "268615a5c27dc40e5c22454c07b44d5c50410da0",
+    "license": "MIT"
+  },
+  "kind": "cli",
+  "requires": [],
+  "sandbox": {
+    "image": "base-python",
+    "limits": {
+      "cpus": 2,
+      "memory": "2g",
+      "timeout_total": "15m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": [
+        "pypi"
+      ]
+    },
+    "run": {
+      "mode": "none"
+    }
+  },
+  "steps": [
+    {
+      "id": "install",
+      "phase": "install",
+      "run": "pip install --no-cache-dir --no-warn-script-location .",
+      "timeout": "10m"
+    },
+    {
+      "id": "help",
+      "phase": "run",
+      "run": "tabulate --help",
+      "capture": "terminal",
+      "caption": "도움말",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "Usage: tabulate"
+      }
+    },
+    {
+      "id": "grid",
+      "phase": "run",
+      "run": "printf 'item qty\\nspam 42\\neggs 451\\n' | tabulate -1 -f rounded_grid",
+      "capture": "terminal",
+      "caption": "공백으로 나뉜 텍스트를 둥근 표로",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "│ eggs"
+      }
+    },
+    {
+      "id": "csv-markdown",
+      "phase": "run",
+      "run": "printf 'lang,stars\\nPython,3\\nRust,2\\n' | tabulate -r csv -1 -f github",
+      "capture": "terminal",
+      "caption": "CSV를 마크다운 표로",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "| Python"
+      }
+    },
+    {
+      "id": "float",
+      "phase": "run",
+      "run": "printf 'pi 3.14159265\\ne 2.71828182\\n' | tabulate -F .2f",
+      "capture": "terminal",
+      "caption": "-F로 소수점 자릿수 맞추기",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "3.14"
+      }
+    },
+    {
+      "id": "html-file",
+      "phase": "run",
+      "run": "printf 'a b\\n1 2\\n' | tabulate -1 -f html -o table.html && cat table.html",
+      "capture": "terminal",
+      "caption": "-o로 HTML 파일 저장",
+      "expect": {
+        "exit": 0,
+        "file_exists": "table.html",
+        "stdout_contains": "<table>"
+      }
+    }
+  ],
+  "capture": {
+    "presets": [
+      "raw"
+    ],
+    "theme": "dark"
+  }
+}

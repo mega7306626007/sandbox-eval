@@ -1,0 +1,40 @@
+DEBUG     Dec 01 05:26:17.466 [1]: sending stored logs
+NOTICE    Dec 01 05:26:17.466 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 05:26:17.466 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 05:26:17.466 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 05:26:17.466 [1]: Reloading config file finished
+DEBUG     Dec 01 05:26:17.466 [1]: done sending stored logs
+CONNECT   Dec 01 05:26:17.535 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 05:26:17.535 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 05:26:17.637 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 05:26:17.637 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 05:26:17.648 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 05:26:20.232 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 05:26:20.232 [1]: Request (file descriptor 4): CONNECT pypi.org:443 HTTP/1.1
+CONNECT   Dec 01 05:26:20.283 [1]: Established connection to host "pypi.org" using file descriptor 5.
+CONNECT   Dec 01 05:26:20.476 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 05:26:20.476 [1]: Request (file descriptor 6): CONNECT files.pythonhosted.org:443 HTTP/1.1
+CONNECT   Dec 01 05:26:20.553 [1]: Established connection to host "files.pythonhosted.org" using file descriptor 7.
+CONNECT   Dec 01 05:26:23.061 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 05:26:23.061 [1]: Request (file descriptor 4): CONNECT pypi.org:443 HTTP/1.1
+CONNECT   Dec 01 05:26:23.075 [1]: Established connection to host "pypi.org" using file descriptor 5.
+DEBUG     Dec 01 05:27:14.835 [1]: sending stored logs
+NOTICE    Dec 01 05:27:14.835 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 05:27:14.835 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 05:27:14.835 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 05:27:14.835 [1]: Reloading config file finished
+DEBUG     Dec 01 05:27:14.835 [1]: done sending stored logs
+CONNECT   Dec 01 05:27:14.887 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 05:27:14.887 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 05:27:15.008 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 05:27:15.009 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 05:27:15.056 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 05:27:17.595 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 05:27:17.595 [1]: Request (file descriptor 4): CONNECT pypi.org:443 HTTP/1.1
+CONNECT   Dec 01 05:27:17.636 [1]: Established connection to host "pypi.org" using file descriptor 5.
+CONNECT   Dec 01 05:27:17.805 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 05:27:17.805 [1]: Request (file descriptor 6): CONNECT files.pythonhosted.org:443 HTTP/1.1
+CONNECT   Dec 01 05:27:17.836 [1]: Established connection to host "files.pythonhosted.org" using file descriptor 7.
+CONNECT   Dec 01 05:27:19.945 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 05:27:19.945 [1]: Request (file descriptor 4): CONNECT pypi.org:443 HTTP/1.1
+CONNECT   Dec 01 05:27:19.966 [1]: Established connection to host "pypi.org" using file descriptor 5.
