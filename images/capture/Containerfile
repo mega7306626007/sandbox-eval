@@ -1,0 +1,9 @@
+FROM mcr.microsoft.com/playwright/python:v1.49.0-noble
+RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core fonts-noto-cjk \
+ && rm -rf /var/lib/apt/lists/* && mkdir -p /opt/capture/vendor \
+ && pip install --no-cache-dir --break-system-packages playwright==1.49.0
+ADD https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/lib/xterm.js /opt/capture/vendor/xterm.js
+ADD https://cdn.jsdelivr.net/npm/@xterm/xterm@5.5.0/css/xterm.css /opt/capture/vendor/xterm.css
+COPY shoot.py terminal.html presets.json /opt/capture/
+RUN chmod -R a+rX /opt/capture
+USER 10001

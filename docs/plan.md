@@ -1,0 +1,201 @@
+# 계획 파일 작성 (`plan.json`)
+
+실행기는 이 파일 하나만 읽습니다. Claude가 쓰고 사람이 승인 전에 읽고 고칠 수 있도록, 무엇을 어떤 네트워크에서 실행하고 무엇을 성공으로 볼지 모두 이 파일에 적습니다.
+
+## 전체 구조
+
+```json
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source":   { "repo": "…", "commit": "…", "license": "…" },
+  "kind": "cli",
+  "requires": [],
+  "sandbox":  { "backend": "auto", "runtime": "default", "image": "base-node",
+                "limits": { "cpus": 2, "memory": "4g", "timeout_total": "20m" } },
+  "network":  { "install": { "mode": "allowlist", "profiles": ["npm"], "extra_hosts": [] },
+                "run": { "mode": "none" } },
+  "steps":    [ … ],
+  "capture":  { "presets": ["raw"], "theme": "dark" }
+}
+```
+
+## 필드
+
+### 최상위
+
+| 필드 | 필수 | 값 | 설명 |
+| --- | --- | --- | --- |
+| `schema` | 예 | `sandbox-eval/plan/v1` | 형식 버전 |
+| `source.repo` | 예 | `https://` 주소 | 평가할 저장소. 사용자 이름·포트가 들어간 주소는 거부 |
+| `source.commit` | 예 | 소문자 16진수 7~40자리 | 받은 뒤 이 커밋으로 고정. 실제 HEAD가 다르면 받기 단계 실패. **40자리 전체를 권장**합니다 |
+| `source.license` | 아니요 | 문자열 | 리포트에 그대로 기록 |
+| `kind` | 아니요 | `cli` `web` `library` `skill` `mcp-server` | 기본 `cli`. v0.1은 모든 유형을 터미널 캡처로 처리 |
+| `requires` | 아니요 | 목록 | 아래 표 참고 |
+
+### `requires`
+
+| 값 | 결과 |
+| --- | --- |
+| `docker`, `systemd`, `kernel-module`, `gpu` | 실행하지 않고 `unverified`. v0.1 컨테이너 범위 밖 |
+| `api-key:<이름>` | `--env-file`에 그 이름이 없으면 `unverified`. 있으면 실행 (`--allow-secrets` 필요) |
+
+`<이름>`은 대문자로 시작하는 대문자·숫자·밑줄입니다 (`api-key:OPENAI_API_KEY`).
+
+### `sandbox`
+
+| 필드 | 기본값 | 값 | 설명 |
+| --- | --- | --- | --- |
+| `backend` | `auto` | `auto` `podman` `nerdctl` `docker` | `--backend`가 우선 |
+| `runtime` | `default` | `default` `runsc` `kata` | `--runtime`이 우선. gVisor·Kata가 설치돼 있어야 함 |
+| `image` | 필수 | `base-node` `base-python` | `images/` 아래 `base-`로 시작하는 폴더 이름 |
+| `limits.cpus` | `2` | 양수 | CPU 개수 |
+| `limits.memory` | `4g` | `512m`, `4g` 형식 | 런타임 메모리의 절반을 넘으면 절반으로 낮춤 |
+| `limits.timeout_total` | `20m` | `90s`, `20m`, `1h` | 전체 제한. 넘으면 남은 단계는 `skipped` |
+
+기본 이미지:
+
+| 이미지 | 들어 있는 것 | 전역 설치 위치 |
+| --- | --- | --- |
+| `base-node` | Node 22, npm, git (Debian bookworm) | `npm install -g` → `/work/.global/bin` |
+| `base-python` | Python 3.12, pip, git (Debian bookworm) | `pip install` → `/work/.global/bin` (`PIP_USER=1`) |
+
+`/work/.global/bin`은 `PATH`에 들어 있으므로 설치한 명령을 이름만으로 실행할 수 있습니다. `sudo`와 `apt-get install`은 쓸 수 없습니다 (비루트, 읽기 전용 루트).
+
+### `network`
+
+| 필드 | 기본값 | 값 | 설명 |
+| --- | --- | --- | --- |
+| `install.mode` | `allowlist` | `allowlist`만 | 설치 단계는 항상 허용 목록 프록시를 거침 |
+| `install.profiles` | `[]` | `npm` `pypi` `github` | `profiles/<이름>.txt`의 도메인을 허용 |
+| `install.extra_hosts` | `[]` | 정확한 호스트 이름 | 프로필에 없는 도메인. 와일드카드 불가. `--allow-extra-hosts` 필요 |
+| `run.mode` | `none` | `none` `open` | `open`이면 실행 단계에 필터 없는 프록시를 붙임. `--allow-open` 필요 |
+
+저장소 호스트(`github.com` 등)는 자동으로 허용됩니다. 프로필별 도메인:
+
+| 프로필 | 도메인 |
+| --- | --- |
+| `npm` | `registry.npmjs.org` |
+| `pypi` | `pypi.org`, `files.pythonhosted.org` |
+| `github` | `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`, `release-assets.githubusercontent.com` |
+
+`github` 프로필은 설치 중에 다른 GitHub 저장소나 릴리스 파일을 받을 때 필요합니다 (git 의존성, 바이너리 내려받기 등).
+
+### `steps[]`
+
+| 필드 | 필수 | 값 | 설명 |
+| --- | --- | --- | --- |
+| `id` | 예 | 소문자·숫자·하이픈 40자 이내, 중복 불가 | 스크린샷 파일 이름에 쓰임 |
+| `phase` | 예 | `install` `run` | `install`은 허용 목록 네트워크, `run`은 차단 네트워크 |
+| `run` | 예 | 셸 명령 | `sh -c`로 `/work/src`에서 실행 |
+| `timeout` | 아니요 | `30s`, `5m` | 기본 5분. 넘으면 강제 종료되고 `timeout` |
+| `expect` | 아니요 | 아래 표 | 없으면 종료 코드 0만 확인 |
+| `capture` | 아니요 | `terminal` `none` | 기본 `none`. `run` 단계에만 의미가 있음 |
+| `caption` | 아니요 | 한 줄 | `usage.md` 제목과 카드뉴스 스텝 설명으로 쓰임 |
+
+`run` 단계는 1~5개여야 합니다. `install` 단계 개수는 제한이 없습니다.
+
+**`expect`**
+
+| 키 | 의미 |
+| --- | --- |
+| `exit` | 종료 코드가 이 값과 같아야 함 (기본 0). 실패를 시연하려면 `1` 등으로 지정 |
+| `stdout_contains` | 색상 코드를 지운 출력에 이 문자열이 있어야 함 |
+| `file_exists` | 단계가 끝난 뒤 이 경로가 있어야 함. 상대 경로는 `/work/src` 기준 |
+
+`stdout_contains`가 보는 범위가 단계마다 다릅니다. `run` 단계는 가상 터미널에서 돌기 때문에 표준 오류도 합쳐져 있습니다. `install` 단계는 표준 출력만 봅니다.
+
+**실행 환경**
+
+| 항목 | 값 |
+| --- | --- |
+| 작업 폴더 | `/work/src` (저장소, 쓰기 가능) |
+| 쓰기 가능한 곳 | `/work` (볼륨, 사후 검사 한도 4GB), `/tmp` (512MB), `/home/sbx` (1GB) |
+| 사용자 | `sbx` (uid 10001), 호스트 이름 `sandbox` |
+| 터미널 (`run` 단계) | 100열 × 30행, `TERM=xterm-256color`, `FORCE_COLOR=1` |
+| 단계 사이에 유지되는 것 | 위 세 위치의 파일 전부 (같은 컨테이너에서 이어서 실행) |
+
+### `capture`
+
+| 필드 | 기본값 | 값 |
+| --- | --- | --- |
+| `presets` | `["raw"]` | v0.1은 `raw`만 |
+| `theme` | `dark` | `dark` `light` |
+
+## 작성 요령
+
+1. **설치는 매니페스트를 따릅니다.** README의 설치 문구보다 `package.json`·`pyproject.toml`이 정확합니다. README에 `curl … | sh`만 있어도 레지스트리 패키지가 있으면 그쪽을 씁니다.
+2. **저장소에서 설치합니다.** 고정한 커밋을 평가하려면 레지스트리 최신판(`npm install -g 이름`)보다 `npm install -g .`·`pip install .`이 맞습니다. 레지스트리 판을 쓰면 버전을 고정합니다 (`이름@1.6.0`).
+3. **첫 시연은 `--help`나 `--version`입니다.** 실패하기 어려운 단계가 하나 있어야 "설치는 됐고 기능이 실패했다"를 구분할 수 있습니다.
+4. **시연은 3~5개, 각각 하나의 기능만 보여 줍니다.** 각 단계의 `caption`은 카드 한 장의 설명이 됩니다.
+5. **입력 파일은 단계 안에서 만듭니다.** 실행 단계는 네트워크가 없으므로 예제 파일을 받아 올 수 없습니다. `printf '# 제목\n본문\n' > /tmp/sample.md`처럼 만들거나 저장소 안의 예제를 씁니다.
+6. **`expect`는 구체적으로 씁니다.** 종료 코드만 보면 "아무것도 안 하고 0으로 끝난" 경우도 통과합니다. 출력의 핵심 단어나 생성 파일을 함께 확인하세요.
+7. **설치 단계에서 네트워크가 필요한 일은 모두 끝냅니다.** 실행 중에 모델·데이터를 내려받는 도구는 설치 단계에서 미리 받는 명령을 넣거나, 어쩔 수 없으면 `run.mode: open`을 씁니다.
+
+## 예시
+
+### Node CLI
+
+```json
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": { "repo": "https://github.com/piuccio/cowsay", "commit": "eef317a302d025e3f31787566727c49eaee43648", "license": "MIT" },
+  "kind": "cli",
+  "sandbox": { "image": "base-node", "limits": { "cpus": 2, "memory": "2g", "timeout_total": "15m" } },
+  "network": { "install": { "mode": "allowlist", "profiles": ["npm", "github"] }, "run": { "mode": "none" } },
+  "steps": [
+    { "id": "install", "phase": "install", "run": "npm install --no-audit --no-fund && npm install -g .", "timeout": "5m" },
+    { "id": "hello", "phase": "run", "run": "cowsay hello", "capture": "terminal",
+      "caption": "기본 사용: 소가 말하게 하기", "expect": { "exit": 0, "stdout_contains": "hello" } },
+    { "id": "dragon", "phase": "run", "run": "cowsay -f dragon 샌드박스에서 실행 중", "capture": "terminal",
+      "caption": "-f 옵션으로 캐릭터 바꾸기", "expect": { "exit": 0, "stdout_contains": "샌드박스" } }
+  ],
+  "capture": { "presets": ["raw"], "theme": "dark" }
+}
+```
+
+### Python CLI
+
+```json
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": { "repo": "https://github.com/<owner>/<tool>", "commit": "<40자리>" },
+  "kind": "cli",
+  "sandbox": { "image": "base-python" },
+  "network": { "install": { "mode": "allowlist", "profiles": ["pypi"] }, "run": { "mode": "none" } },
+  "steps": [
+    { "id": "install", "phase": "install", "run": "pip install --no-cache-dir .", "timeout": "10m" },
+    { "id": "help", "phase": "run", "run": "tool --help", "capture": "terminal",
+      "caption": "도움말", "expect": { "stdout_contains": "Usage" } },
+    { "id": "convert", "phase": "run", "capture": "terminal",
+      "run": "printf '# 제목\\n본문\\n' > /tmp/in.md && tool convert /tmp/in.md -o out.html",
+      "caption": "마크다운을 HTML로 변환", "expect": { "exit": 0, "file_exists": "out.html" } }
+  ]
+}
+```
+
+JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
+
+### 실행할 수 없는 도구
+
+```json
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": { "repo": "https://github.com/<owner>/<gpu-tool>", "commit": "<40자리>" },
+  "requires": ["gpu"],
+  "sandbox": { "image": "base-python" },
+  "steps": [ { "id": "help", "phase": "run", "run": "tool --help" } ]
+}
+```
+
+실행 없이 `unverified` 리포트만 만들어집니다. 카드뉴스에서는 "공식 문서 기준"으로만 소개합니다.
+
+## 위험 항목과 승인 플래그
+
+`sbx validate`는 아래 항목을 오류가 아닌 경고로 표시합니다. `sbx run`은 해당 플래그가 있어야 진행합니다.
+
+| 경고 | 조건 | 플래그 |
+| --- | --- | --- |
+| 외부망 허용 | `network.run.mode`가 `open` | `--allow-open` |
+| 원격 스크립트 실행 | `run`에 `curl … \| sh`, `wget … \| bash`, `bash <(curl …)` 형태 | `--allow-pipe-install` |
+| 실제 키 주입 | `--env-file` 사용 | `--allow-secrets` |
+| 프로필 밖 도메인 | `install.extra_hosts` 사용 | `--allow-extra-hosts` |

@@ -1,0 +1,46 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="vendor/xterm.css">
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { display: flex; align-items: center; justify-content: center; }
+  .win { border-radius: 14px; overflow: hidden; box-shadow: 0 24px 64px rgba(0,0,0,.35); }
+  .bar { height: 42px; display: flex; align-items: center; gap: 8px; padding: 0 18px; }
+  .dot { width: 13px; height: 13px; border-radius: 50%; }
+  .title { flex: 1; text-align: center; margin-right: 60px; font: 500 15px "DejaVu Sans", sans-serif; }
+  #term { padding: 6px 22px 22px; }
+  .xterm-viewport { overflow: hidden !important; }
+</style>
+</head>
+<body>
+<div class="win" id="win">
+  <div class="bar"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span><span class="dot" style="background:#28c840"></span><span class="title" id="title">sbx@sandbox</span></div>
+  <div id="term"></div>
+</div>
+<script src="vendor/xterm.js"></script>
+<script>
+const THEMES = {
+  dark:  { page: "#1c2129", win: "#0d1117", muted: "#8b949e", xterm: { background: "#0d1117", foreground: "#e6edf3", cursor: "#0d1117" } },
+  light: { page: "#e8ebef", win: "#ffffff", muted: "#57606a", xterm: { background: "#ffffff", foreground: "#1f2328", cursor: "#ffffff",
+           black: "#24292f", red: "#cf222e", green: "#116329", yellow: "#4d2d00", blue: "#0969da", magenta: "#8250df", cyan: "#1b7c83", white: "#6e7781" } },
+};
+let term;
+window.render = (d) => new Promise((done) => {
+  const t = THEMES[d.theme] || THEMES.dark;
+  document.body.style.background = t.page;
+  document.getElementById("win").style.background = t.win;
+  document.getElementById("title").style.color = t.muted;
+  if (term) term.dispose();
+  term = new Terminal({
+    cols: d.cols, rows: d.rows, fontSize: d.fontSize, lineHeight: 1.15, scrollback: 0,
+    fontFamily: '"DejaVu Sans Mono", "Noto Sans Mono CJK KR", monospace',
+    theme: t.xterm, cursorBlink: false, disableStdin: true,
+  });
+  term.open(document.getElementById("term"));
+  term.write(d.text, () => requestAnimationFrame(() => requestAnimationFrame(() => done(true))));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""sandbox-eval 실행기. 에이전트가 호스트에서 실행하는 명령은 이것뿐이다."""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from sbxlib import oci, plan, report, runner  # noqa: E402
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="sbx", description="GitHub 저장소를 컨테이너 샌드박스에서 평가")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("detect", help="설치된 런타임과 루트리스 여부")
+    v = sub.add_parser("validate", help="계획 검사, 위험 항목 표시")
+    v.add_argument("plan")
+    r = sub.add_parser("run", help="계획 실행")
+    r.add_argument("plan")
+    r.add_argument("--backend", choices=["auto", *oci.ORDER])
+    r.add_argument("--runtime", choices=sorted(plan.RUNTIMES))
+    r.add_argument("--out", default="out")
+    r.add_argument("--env-file", help="실제 API 키 (KEY=VALUE). --allow-secrets 필요")
+    r.add_argument("--note", help="이번 시도에서 계획을 고친 내용")
+    for flag in ("allow-open", "allow-pipe-install", "allow-secrets", "allow-extra-hosts"):
+        r.add_argument(f"--{flag}", action="store_true")
+    rp = sub.add_parser("report", help="report.json·usage.md 다시 생성")
+    rp.add_argument("dir")
+    g = sub.add_parser("gc", help="남은 sbx 자원 정리")
+    g.add_argument("--backend", choices=["auto", *oci.ORDER], default="auto")
+    a = ap.parse_args()
+
+    try:
+        if a.cmd == "detect":
+            found = oci.detect()
+            print(json.dumps(found, ensure_ascii=False, indent=2))
+            return 0 if found else 2
+        if a.cmd == "validate":
+            errors, warnings = plan.validate(plan.load(a.plan), runner.ROOT)
+            for e in errors:
+                print("오류:", e)
+            for f, m in warnings:
+                print(f"경고: {m}  (실행 시 --{f} 필요)")
+            if not errors:
+                print("계획 검사 통과")
+            return 2 if errors else 0
+        if a.cmd == "run":
+            return runner.run(a)
+        if a.cmd == "report":
+            v = report.build(a.dir)
+            print(v)
+            return report.EXIT[v]
+        if a.cmd == "gc":
+            removed = oci.gc(oci.select(a.backend)["backend"])
+            print("\n".join(removed) or "정리할 자원 없음")
+            return 0
+    except (oci.SbxError, OSError, ValueError) as e:
+        print("오류:", e, file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.DS_Store
+out/
+*.env
+
+# 개인 정보가 들어 있는 원본 PDF (md가 원본)
+docs/design/*.pdf

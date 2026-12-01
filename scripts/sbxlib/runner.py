@@ -1,0 +1,212 @@
+"""생성 → 저장소 받기 → 설치 → 네트워크 차단 → 시연 → 캡처 → 리포트 → 삭제."""
+import json
+import os
+import re
+import secrets
+import shlex
+import shutil
+import signal
+import time
+from datetime import datetime, timezone
+from urllib.parse import urlparse
+
+from . import oci, plan as P, report
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+WORK_LIMIT_MB = 4096  # shortcut: 단계가 끝난 뒤 du로 검사, 런타임 볼륨 크기 제한이 확인되면 강제 한도로
+ENV_KEY_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _interrupt(*_):
+    raise KeyboardInterrupt
+
+
+def env_keys(path):
+    if not path:
+        return set()
+    keys = set()
+    with open(path, encoding="utf-8") as f:
+        for ln in f:
+            k = ln.split("=", 1)[0].strip()
+            if "=" in ln and not ln.lstrip().startswith("#") and ENV_KEY_RE.fullmatch(k):
+                keys.add(k)
+    return keys
+
+
+def check_expect(sbx, step, res):
+    if res["timeout"]:
+        return "timeout", ["제한 시간 초과"]
+    exp, reasons = step.get("expect") or {}, []
+    want = exp.get("exit", 0)
+    if res["exit"] != want:
+        reasons.append(f"종료 코드 {res['exit']} (기대 {want})")
+    if "stdout_contains" in exp and exp["stdout_contains"] not in report.strip_ansi(res["stdout"]):
+        reasons.append(f"출력에 '{exp['stdout_contains']}' 없음")
+    if "file_exists" in exp:
+        r = sbx.exec(f"test -e {shlex.quote(exp['file_exists'])}", 30, workdir="/work/src")
+        if r["exit"] != 0:
+            reasons.append(f"파일 {exp['file_exists']} 없음")
+    return ("fail" if reasons else "pass"), reasons
+
+
+def image(sbx, name):
+    ctx = os.path.join(ROOT, "images", name)
+    tag = oci.context_tag(name, ctx)
+    return tag, sbx.ensure_image(tag, ctx)
+
+
+def capture(sbx, items, theme, out):
+    tag, _ = image(sbx, "capture")
+    sbx.start_capture(tag)
+    data = json.dumps({"preset": "raw", "theme": theme, "items": items}, ensure_ascii=False).encode()
+    r = sbx.exec("cat > /tmp/in.json", 60, container=sbx.cap, input=data)
+    if r["exit"] == 0:
+        r = sbx.exec("mkdir -p /tmp/out && python3 /opt/capture/shoot.py /tmp/in.json /tmp/out", 600,
+                     container=sbx.cap)
+    if r["exit"] != 0:
+        raise oci.SbxError("캡처 실패: " + (r["stderr"] or r["stdout"])[-800:])
+    shots = os.path.join(out, "shots")
+    shutil.rmtree(shots, ignore_errors=True)
+    _, rejected = sbx.copy_out(sbx.cap, "/tmp/out", shots)
+    return rejected
+
+
+def run(args):
+    plan = P.load(args.plan)
+    errors, warnings = P.validate(plan, ROOT)
+    keys = env_keys(args.env_file)
+    if args.env_file:
+        warnings.append(("allow-secrets", f"실제 키 주입: {', '.join(sorted(keys)) or '(없음)'}"))
+    for e in errors:
+        print("오류:", e)
+    if errors:
+        return 2
+    missing = [(f, m) for f, m in warnings if not getattr(args, f.replace("-", "_"), False)]
+    for f, m in missing:
+        print(f"승인 필요: {m}  → --{f}")
+    if missing:
+        return 2
+
+    src = plan["source"]
+    name = os.path.basename(urlparse(src["repo"]).path.rstrip("/")).removesuffix(".git")
+    out = os.path.join(args.out, f"{name}@{src['commit'][:7]}")
+    os.makedirs(os.path.join(out, "logs"), exist_ok=True)
+    meta_path = os.path.join(out, "logs", "run.json")
+    prev = {}
+    if os.path.exists(meta_path):
+        with open(meta_path, encoding="utf-8") as f:
+            prev = json.load(f)
+    with open(os.path.join(out, "plan.json"), "w", encoding="utf-8") as f:
+        json.dump(plan, f, ensure_ascii=False, indent=2)
+    attempt = report.last_attempt(out) + 1
+    meta = {"attempt": attempt, "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "plan_changes": prev.get("plan_changes", []) + ([{"attempt": attempt, "note": args.note}] if args.note else [])}
+
+    def finish(code=None):
+        with open(meta_path, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False, indent=2)
+        v = report.build(out)
+        print(f"\n판정: {v}\n결과: {out}")
+        return code if code is not None else report.EXIT[v]
+
+    meta["unverified"] = P.unverified_reasons(plan, keys)
+    if meta["unverified"]:
+        return finish()
+
+    sb = plan.get("sandbox") or {}
+    lim = sb.get("limits") or {}
+    backend = args.backend or sb.get("backend", "auto")
+    runtime = args.runtime or sb.get("runtime", "default")
+    info = oci.select(backend)
+    mem_mb = P.size_mb(lim.get("memory", "4g"))
+    if info["mem"]:
+        mem_mb = min(mem_mb, info["mem"] // (2 << 20))  # 호스트(또는 런타임 VM) 메모리의 절반까지
+    total = P.duration(lim.get("timeout_total"), 1200)
+    sbx = oci.Sandbox(info, secrets.token_hex(4), runtime)
+    meta["environment"] = {"backend": info["backend"], "version": info["version"], "runtime": runtime,
+                           "rootless": info["rootless"], "arch": info["arch"], "memory_mb": mem_mb}
+
+    log = open(os.path.join(out, "logs", "steps.jsonl"), "a", encoding="utf-8")
+    proxy_log = open(os.path.join(out, "logs", "proxy.log"), "a", encoding="utf-8")
+
+    def record(step, res, status, reasons=()):
+        res = res or {"exit": None, "stdout": "", "stderr": "", "seconds": 0}
+        log.write(json.dumps({"id": step["id"], "phase": step["phase"], "cmd": step["run"], "exit": res["exit"],
+                              "seconds": res["seconds"], "stdout": res["stdout"], "stderr": res["stderr"],
+                              "expect": step.get("expect"), "status": status, "reasons": list(reasons),
+                              "attempt": attempt}, ensure_ascii=False) + "\n")
+        log.flush()
+        print(f"[{status:7}] {step['id']} ({res['seconds']}s)" + (f" — {'; '.join(reasons)}" if reasons else ""),
+              flush=True)
+
+    def over_disk():
+        r = sbx.exec("du -sm /work | cut -f1", 120)
+        return r["exit"] == 0 and r["stdout"].strip().isdigit() and int(r["stdout"]) > WORK_LIMIT_MB
+
+    signal.signal(signal.SIGTERM, _interrupt)
+    deadline = time.monotonic() + total
+    ok = True
+    try:
+        base_tag, meta["environment"]["image_digest"] = image(sbx, sb["image"])
+        sbx.proxy_image, _ = image(sbx, "proxy")
+        sbx.create(base_tag, f"{mem_mb}m", lim.get("cpus", 2), args.env_file)
+        sbx.start_proxy(P.hosts(plan, ROOT))
+
+        repo, commit = shlex.quote(src["repo"]), src["commit"]
+        fetch = {"id": "_fetch", "phase": "install",
+                 "run": f"git clone -q {repo} /work/src && git -C /work/src checkout -q {commit} "
+                        f"&& git -C /work/src rev-parse HEAD"}
+        res = sbx.exec(fetch["run"], 600)
+        ok = res["exit"] == 0 and res["stdout"].strip().startswith(commit)
+        record(fetch, res, "pass" if ok else "fail", [] if ok else ["저장소를 받지 못했거나 커밋이 다름"])
+
+        for step in [s for s in plan["steps"] if s["phase"] == "install"]:
+            left = deadline - time.monotonic()
+            if not ok or left <= 0:
+                record(step, None, "skipped", ["앞 단계 실패" if not ok else "전체 제한 시간 초과"])
+                continue
+            res = sbx.exec(step["run"], min(P.duration(step.get("timeout"), 300), left), workdir="/work/src")
+            status, reasons = check_expect(sbx, step, res)
+            if status == "pass" and over_disk():
+                status, reasons = "fail", [f"/work 사용량이 {WORK_LIMIT_MB}MB 초과"]
+            record(step, res, status, reasons)
+            ok = status == "pass"
+
+        proxy_log.write(sbx.stop_proxy())
+        if ok and ((plan.get("network") or {}).get("run") or {}).get("mode") == "open":
+            sbx.start_proxy("*")
+
+        items = []
+        for step in [s for s in plan["steps"] if s["phase"] == "run"]:
+            left = deadline - time.monotonic()
+            if not ok or left <= 0:
+                record(step, None, "skipped", ["설치 실패" if not ok else "전체 제한 시간 초과"])
+                continue
+            res = sbx.exec(step["run"], min(P.duration(step.get("timeout"), 300), left), tty=True,
+                           workdir="/work/src")
+            status, reasons = check_expect(sbx, step, res)
+            record(step, res, status, reasons)
+            if step.get("capture") == "terminal":
+                items.append({"n": len(items) + 1, "id": step["id"], "cmd": step["run"], "exit": res["exit"],
+                              "output": res["stdout"] + res["stderr"]})
+
+        if items:
+            try:
+                meta["rejected_files"] = capture(sbx, items, (plan.get("capture") or {}).get("theme", "dark"), out)
+            except (oci.SbxError, OSError) as e:
+                meta["capture_error"] = str(e)
+                print("캡처 실패 (판정에는 영향 없음):", str(e)[-300:])
+    except KeyboardInterrupt:
+        meta["interrupted"] = True
+        print("\n중단됨. 정리합니다.")
+    except (oci.SbxError, ValueError, OSError) as e:
+        meta["error"] = str(e)
+        print("실행기 오류:", e)
+    finally:
+        proxy_log.write(sbx.stop_proxy())
+        proxy_log.close()
+        log.close()
+        meta["cleanup"] = {"leftovers": sbx.destroy()}
+        if meta["cleanup"]["leftovers"]:
+            print("정리되지 않은 자원:", meta["cleanup"]["leftovers"], "→ sbx gc")
+    return finish(2 if meta.get("error") or meta.get("interrupted") else None)

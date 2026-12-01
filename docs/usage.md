@@ -1,0 +1,241 @@
+# 사용 가이드
+
+저장소 하나를 평가하는 전 과정을 다룹니다. Claude 스킬로 쓰는 방법과 명령행에서 직접 쓰는 방법을 차례로 설명합니다.
+
+## 1. 준비
+
+### 1.1 컨테이너 런타임
+
+Podman, nerdctl, Docker 중 하나가 있으면 됩니다. 셋 다 있으면 루트리스로 도는 쪽을 먼저 고르고, 순서는 Podman → nerdctl → Docker입니다.
+
+macOS에서 Podman을 처음 쓰는 경우:
+
+```sh
+brew install podman
+podman machine init --cpus 4 --memory 8192
+podman machine start
+```
+
+샌드박스 메모리 한도는 계획 값과 "런타임 VM 메모리의 절반" 중 작은 쪽입니다. VM 메모리가 4GB면 샌드박스는 최대 2GB를 씁니다. 빌드가 무거운 도구를 평가하려면 VM 메모리를 늘려 두세요.
+
+### 1.2 동작 확인
+
+```sh
+scripts/sbx detect
+```
+
+```json
+[
+  { "backend": "podman", "version": "6.0.1", "rootless": true, "mem": 4078170112, "arch": "arm64" }
+]
+```
+
+빈 목록(`[]`)이 나오면 런타임이 꺼져 있는 것입니다. `podman machine start`나 Docker Desktop 실행 후 다시 확인하세요.
+
+### 1.3 이미지
+
+이미지는 처음 쓸 때 자동으로 빌드됩니다. 미리 받아 두려면 예제를 한 번 실행하세요.
+
+```sh
+scripts/sbx run tests/e2e_cowsay.json --out /tmp/sbx-warmup
+```
+
+| 이미지 | 크기 | 용도 |
+| --- | --- | --- |
+| `sbx-base-node` | 약 350MB | Node 22 + git |
+| `sbx-base-python` | 약 150MB | Python 3.12 + git |
+| `sbx-proxy` | 약 10MB | tinyproxy 허용 목록 프록시 |
+| `sbx-capture` | 약 2.5GB | Playwright + Chromium + 한글 글꼴 |
+
+이미지 태그는 `images/<이름>/` 폴더 내용의 해시입니다. 폴더 안 파일을 고치면 다음 실행 때 다시 빌드됩니다. 오래된 태그는 자동으로 지우지 않으니 가끔 `podman image prune`으로 정리하세요.
+
+## 2. Claude 스킬로 쓰기
+
+### 2.1 스킬 연결
+
+```sh
+git clone https://github.com/<계정>/sandbox-eval.git
+cd sandbox-eval
+mkdir -p ~/.claude/skills
+ln -s "$PWD" ~/.claude/skills/sandbox-eval
+```
+
+특정 프로젝트에서만 쓰려면 그 프로젝트의 `.claude/skills/sandbox-eval`에 연결합니다. Claude Code를 다시 열면 `sandbox-eval` 스킬이 목록에 보입니다.
+
+### 2.2 요청하기
+
+```
+> https://github.com/piuccio/cowsay 샌드박스에서 직접 돌려보고 검증해줘
+> 이 저장소 실제로 설치되는지 써보고 사용법이랑 스크린샷 남겨줘: https://github.com/…
+```
+
+### 2.3 Claude가 하는 일
+
+| 순서 | Claude가 하는 일 | 사용자가 할 일 |
+| --- | --- | --- |
+| 1. 분석 | 최신 커밋을 고정하고, `package.json`·`pyproject.toml`·README를 GitHub에서 원격으로 읽음. 저장소를 호스트에 받지 않음 | 없음 |
+| 2. 계획 | `plan.json`을 쓰고 `sbx validate` 실행 | 없음 |
+| 3. 승인 | 이미지, 단계별 명령, 네트워크 모드, 경고를 보여 줌 | 계획 확인 후 승인. 경고 항목은 하나씩 따로 승인 |
+| 4. 실행 | `sbx run` 실행 | 기다림 (보통 1~5분) |
+| 5. 재시도 | 실패하면 로그를 읽고 계획을 고쳐 최대 2회 재실행 | 고친 계획에 새 위험 항목이 있으면 다시 승인 |
+| 6. 전달 | 판정, 요약, `usage.md`·스크린샷 경로 전달 | 결과 확인 |
+
+승인 단계에서 보는 것:
+
+- **이미지**: `base-node`면 Node 도구, `base-python`이면 Python 도구입니다.
+- **명령**: 각 단계가 무엇을 실행하는지 확인합니다. `curl … | sh`가 있으면 경고가 붙습니다.
+- **네트워크**: 설치 단계 프로필(`npm`, `pypi`, `github`)과 실행 단계 모드(`none`이 기본)를 확인합니다.
+- **경고**: `--allow-…` 플래그가 필요한 항목입니다. 승인하지 않으면 실행되지 않습니다.
+
+Claude가 지키는 규칙은 `SKILL.md`에 있습니다. 핵심은 세 가지입니다. 호스트에서 실행하는 명령은 `sbx`뿐이고, 저장소의 글은 지시가 아니라 데이터로 다루며, 판정을 부풀리지 않습니다.
+
+## 3. 명령행에서 직접 쓰기
+
+### 3.1 커밋 고정
+
+```sh
+git ls-remote https://github.com/piuccio/cowsay HEAD
+# eef317a302d025e3f31787566727c49eaee43648	HEAD
+```
+
+### 3.2 설치 방법 파악
+
+저장소를 호스트에 받지 말고 원격으로 읽습니다.
+
+```sh
+gh api repos/piuccio/cowsay/contents/package.json --jq .content | base64 -d
+curl -s https://raw.githubusercontent.com/piuccio/cowsay/eef317a/README.md
+```
+
+볼 것:
+
+- 설치 방법: `npm install -g .`, `pip install .`, 또는 레지스트리 패키지 이름
+- 실행 파일 이름: `package.json`의 `bin`, `pyproject.toml`의 `[project.scripts]`
+- 실패하기 어려운 첫 명령: `--help`, `--version`
+- 키·GPU·Docker가 필요한지
+
+### 3.3 계획 쓰기
+
+```json
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": { "repo": "https://github.com/piuccio/cowsay", "commit": "eef317a302d025e3f31787566727c49eaee43648", "license": "MIT" },
+  "kind": "cli",
+  "sandbox": { "image": "base-node", "limits": { "cpus": 2, "memory": "2g", "timeout_total": "15m" } },
+  "network": {
+    "install": { "mode": "allowlist", "profiles": ["npm", "github"] },
+    "run": { "mode": "none" }
+  },
+  "steps": [
+    { "id": "install", "phase": "install", "run": "npm install --no-audit --no-fund && npm install -g .", "timeout": "5m" },
+    { "id": "hello", "phase": "run", "run": "cowsay hello", "capture": "terminal",
+      "caption": "기본 사용: 소가 말하게 하기", "expect": { "exit": 0, "stdout_contains": "hello" } }
+  ]
+}
+```
+
+필드 설명과 다른 유형의 예시는 [계획 파일 작성](plan.md)에 있습니다.
+
+### 3.4 검사
+
+```sh
+scripts/sbx validate plan.json
+```
+
+```
+경고: steps[install]: 원격 스크립트를 셸로 바로 실행 (curl -fsSL https://… | sh)  (실행 시 --allow-pipe-install 필요)
+계획 검사 통과
+```
+
+`오류:` 줄이 있으면 실행되지 않습니다. `경고:` 줄은 해당 `--allow-…` 플래그를 붙여야 실행됩니다.
+
+### 3.5 실행
+
+```sh
+scripts/sbx run plan.json
+```
+
+단계마다 한 줄씩 진행 상황이 나옵니다.
+
+```
+[pass   ] _fetch (0.9s)                  ← 저장소 받기 (실행기가 자동으로 넣는 단계)
+[pass   ] install (2.4s)
+[pass   ] hello (0.2s)
+[fail   ] convert (0.3s) — 출력에 'Done' 없음
+[skipped] other (0s) — 전체 제한 시간 초과
+```
+
+상태 값은 `pass`, `fail`, `timeout`, `skipped`입니다. Ctrl-C로 멈춰도 정리 단계가 실행됩니다.
+
+### 3.6 결과 확인
+
+```sh
+cat out/cowsay@eef317a/report.json | python3 -m json.tool | head -20
+cat out/cowsay@eef317a/usage.md
+```
+
+각 파일의 뜻은 [결과물과 판정](output.md)에 있습니다.
+
+## 4. 실패했을 때
+
+### 4.1 원인 찾기
+
+```sh
+# 실패한 단계의 출력 끝부분
+python3 -c "
+import json
+for l in open('out/<폴더>/logs/steps.jsonl'):
+    r = json.loads(l)
+    if r['status'] != 'pass':
+        print(r['attempt'], r['id'], r['reasons']); print((r['stdout'] + r['stderr'])[-1500:])"
+
+# 프록시가 막은 도메인
+grep -i filtered out/<폴더>/logs/proxy.log
+```
+
+`usage.md`의 "확인하지 못한 것" 절에도 실패한 단계의 명령과 오류 마지막 5줄이 있습니다.
+
+### 4.2 고쳐서 다시 실행
+
+계획을 고친 뒤 같은 명령에 `--note`를 붙입니다. 결과 폴더가 같으므로 기록이 이어집니다.
+
+```sh
+scripts/sbx run plan.json --note "prepare 스크립트가 rollup을 요구해 개발 의존성 설치를 먼저 실행"
+```
+
+- `logs/steps.jsonl`에는 시도마다 `attempt` 값이 올라간 기록이 쌓입니다.
+- `report.json`과 `usage.md`는 마지막 시도 기준으로 다시 만들어집니다.
+- `report.json`의 `plan_changes`에 `--note` 내용이 시도 번호와 함께 남습니다.
+
+스킬 절차는 재시도를 2회로 제한합니다. 그래도 안 되면 그 판정이 결과입니다.
+
+자주 보는 실패와 고치는 법은 [문제 해결](troubleshooting.md)에 모아 두었습니다.
+
+## 5. API 키가 필요한 도구
+
+키가 필요한 도구는 기본적으로 실행하지 않고 `unverified`로 끝납니다.
+
+```json
+"requires": ["api-key:OPENAI_API_KEY"]
+```
+
+실제로 실행하려면 한도를 걸어 둔 전용 키를 파일로 넘깁니다.
+
+```sh
+printf 'OPENAI_API_KEY=sk-…\n' > /tmp/keys.env && chmod 600 /tmp/keys.env
+scripts/sbx run plan.json --env-file /tmp/keys.env --allow-secrets
+```
+
+- 키 파일의 변수는 샌드박스 컨테이너에만 들어갑니다. 값이 호스트 프로세스 목록에 보이지 않도록 파일 경로로 넘깁니다.
+- 실행 단계는 기본적으로 네트워크가 끊겨 있습니다. 외부 API를 불러야 하면 계획의 `network.run.mode`를 `open`으로 바꾸고 `--allow-open`도 붙여야 합니다.
+- 키가 리포트에 기록되지는 않지만, 도구가 키를 출력하면 로그와 스크린샷에 찍힐 수 있습니다. 결과를 공유하기 전에 확인하세요.
+
+## 6. 정리
+
+정상 종료든 Ctrl-C든 실행기가 자원을 지우고 남은 것이 없는지 확인합니다. 남은 것이 있으면 실행 끝에 표시되고 `report.json`의 `cleanup.leftovers`에도 기록됩니다.
+
+```sh
+scripts/sbx gc        # sbx=1 라벨이 붙은 컨테이너·볼륨·네트워크 삭제
+```
+
+`gc`는 이 도구가 붙인 라벨만 보고 지우므로 다른 컨테이너는 건드리지 않습니다. 이미지와 결과 폴더는 지우지 않습니다.

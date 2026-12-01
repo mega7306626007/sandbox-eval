@@ -1,0 +1,77 @@
+# 문제 해결
+
+실패하면 먼저 두 곳을 봅니다.
+
+```sh
+# 실패한 단계의 이유와 출력 끝부분
+python3 -c "
+import json
+for l in open('out/<폴더>/logs/steps.jsonl'):
+    r = json.loads(l)
+    if r['status'] != 'pass':
+        print('#', r['attempt'], r['id'], r['reasons']); print((r['stdout'] + r['stderr'])[-1500:])"
+
+# 프록시가 막은 도메인
+grep -i filtered out/<폴더>/logs/proxy.log
+```
+
+## 실행기 단계
+
+| 증상 | 원인 | 해결 |
+| --- | --- | --- |
+| `쓸 수 있는 컨테이너 런타임이 없음` | 런타임이 꺼져 있음 | `podman machine start` 또는 Docker Desktop 실행 후 `sbx detect` |
+| `승인 필요: … → --allow-…` | 계획에 위험 항목이 있음 | 내용을 확인하고 해당 플래그를 붙임 |
+| `오류: sandbox.image는 …` | 없는 이미지 이름 | `base-node` 또는 `base-python` |
+| `이미지 빌드: …`에서 오래 멈춤 | 첫 실행. 캡처 이미지가 2.5GB | 기다림. 네트워크가 느리면 10분 이상 걸릴 수 있음 |
+| `podman build 실패` | 이미지 레지스트리 접속 실패 | 호스트 네트워크 확인 후 재실행. 빌드된 이미지는 재사용됨 |
+| `프록시가 뜨지 않음` | 런타임이 네트워크 두 개 동시 연결을 지원하지 않음 | `report.json`의 `error`와 함께 이슈로 남겨 주세요 (Docker 25 미만에서 예상) |
+| `정리되지 않은 자원: …` | 삭제 중 런타임 오류 | `scripts/sbx gc` |
+
+## 받기 단계 (`_fetch`)
+
+| 증상 | 원인 | 해결 |
+| --- | --- | --- |
+| `저장소를 받지 못했거나 커밋이 다름` | 커밋이 기본 브랜치 기록에 없음 (다른 브랜치·포크) | 커밋을 `git ls-remote <주소>`로 다시 확인. 40자리 전체를 씀 |
+| 같은 오류, 짧은 커밋 | 7자리 접두사가 여러 커밋과 겹침 | 40자리로 바꿈 |
+| 비공개 저장소 | 자격 증명을 넘기지 않음 | 지원하지 않음 (의도된 동작) |
+
+## 설치 단계
+
+| 출력 | 원인 | 해결 |
+| --- | --- | --- |
+| `403 Filtered`, `ECONNREFUSED`, `getaddrinfo ENOTFOUND <도메인>` | 허용 목록에 없는 도메인 | `proxy.log`에서 도메인 확인 → 프로필 추가(`github` 등) 또는 `extra_hosts` + `--allow-extra-hosts` |
+| `sh: 1: rollup: not found` 등 `npm install -g .`에서 빌드 도구 없음 | `prepare` 스크립트가 개발 의존성을 씀 | `npm install && npm install -g .` |
+| `EACCES`, `Permission denied` (전역 설치) | 시스템 경로에 쓰려 함 | `npm install -g`·`pip install`은 `/work/.global`로 가도록 설정돼 있음. `sudo`, `--prefix /usr/local` 등을 빼세요 |
+| `Read-only file system` | `/`, `/usr` 등에 쓰려 함 | `/work`, `/tmp`, `/home/sbx`만 쓰기 가능. 설치 경로를 바꾸는 옵션을 찾음 |
+| `apt-get: … Permission denied` | 시스템 패키지가 필요함 | 지원하지 않음. 필요한 라이브러리가 있는 기본 이미지를 추가 ([개발 가이드](development.md#기본-이미지-추가)) |
+| `wget: bad address`, Node `fetch failed` | busybox `wget`, Node 내장 `fetch`는 프록시 환경 변수를 따르지 않음 | 도구 문제. 다른 설치 방법을 찾거나 `failed`로 기록 |
+| `Killed`, 종료 코드 137, 상태 `fail` | 메모리 한도 초과 | `limits.memory`를 늘림. 런타임 VM 메모리의 절반이 상한이므로 VM 메모리도 확인 |
+| 상태 `timeout` | 단계 제한 시간 초과 | `timeout`을 늘림 (네이티브 빌드는 `15m` 이상) |
+| `/work 사용량이 4096MB 초과` | 의존성이 매우 큼 | v0.1에서는 한도 고정 (`runner.py`의 `WORK_LIMIT_MB`) |
+| `node-gyp` 오류, `gcc: not found` | 네이티브 모듈 빌드 도구 없음 | 기본 이미지에 빌드 도구가 없음. 미리 빌드된 바이너리가 있는 버전을 쓰거나 이미지 추가 |
+
+## 실행 단계
+
+| 증상 | 원인 | 해결 |
+| --- | --- | --- |
+| `command not found` | 실행 파일 이름이 다르거나 설치 위치가 `PATH` 밖 | `package.json`의 `bin`, `pyproject.toml`의 `scripts` 확인. `ls /work/.global/bin`을 설치 단계에 넣어 확인 |
+| `출력에 '…' 없음`인데 화면에는 보임 | 문자열이 색상 코드로 쪼개짐, 또는 대소문자 차이 | 색상 코드는 지운 뒤 비교함. 더 짧은 핵심 단어로 바꿈 |
+| `ENOTFOUND`, `ENETUNREACH` | 실행 중 네트워크가 필요함 | 설치 단계에서 미리 받거나, `run.mode: open` + `--allow-open` |
+| 출력 줄바꿈이 이상함 | 터미널 폭 100열 고정 | 정상 동작. 스크린샷도 100열 기준 |
+| `파일 … 없음` | `file_exists` 상대 경로는 `/work/src` 기준 | 경로 확인. `/tmp`에 만들었다면 절대 경로로 |
+| 대화형 입력을 기다리다 `timeout` | 표준 입력이 없음 | `--yes`, `-y` 같은 비대화형 옵션을 쓰거나 `printf 'y\n' \| 명령` |
+
+## 캡처
+
+캡처가 실패해도 판정은 그대로입니다. `report.json`의 `capture_error`를 봅니다.
+
+| 증상 | 원인 | 해결 |
+| --- | --- | --- |
+| `No module named 'playwright'` | 캡처 이미지가 구버전 | `images/capture/Containerfile`이 최신인지 확인. 내용이 바뀌면 자동 재빌드 |
+| Chromium 실행 오류 | 메모리 부족 | 런타임 VM 메모리를 늘림 (캡처 컨테이너 한도 2GB) |
+| 위쪽 줄이 잘림 | 줄 접기 후에도 긴 줄이 많아 30행을 넘김 | 알려진 한계 (`shoot.py`의 `shortcut:` 주석). 출력이 짧은 명령으로 시연 |
+| 한글 사이가 벌어져 보임 | 터미널은 한글을 2칸으로 그림 | 정상 동작 |
+
+## 그래도 안 되면
+
+판정이 결과입니다. `failed`나 `partial`도 "이 환경에서 이렇게 해 보니 안 됐다"는 기록으로 쓸모가 있습니다. 재시도는 2회로 제한하고, 실패 이유는 `usage.md`의 "확인하지 못한 것"에 남습니다.
