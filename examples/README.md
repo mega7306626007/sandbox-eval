@@ -19,7 +19,8 @@
 - 1차: 도구의 HTTP 라이브러리(`got`)가 프록시 환경 변수를 따르지 않아 `ENOTFOUND`
 - 2차: `--note`로 수정 내용을 남기고 다시 실행. 프록시는 연결됐지만 60초 동안 응답이 없어 `timeout`
 - `report.json`의 `attempts`, `plan_changes`, `logs/proxy.log`에 과정이 남습니다
-- 이 평가 중에 계획 작성 실수도 드러났습니다. 시연을 `install` 단계에 넣어 나머지 시연이 모두 건너뛰어졌습니다. 이후 `SKILL.md`에 "install 단계에는 설치만" 규칙을 추가했습니다
+- 이 평가 중에 계획 작성 실수도 드러났습니다. 시연을 `install` 단계에 넣어 나머지 시연이 모두 건너뛰어졌습니다. 이후 `SKILL.md`에 "install 단계에는 설치만" 규칙과 실행 단계 `allowlist` 모드를 추가했습니다. 지금 평가하면 `live-check`를 실행 단계에 두고 `isitup.org`만 엽니다
+- 대화 전문은 [스킬 사용 예시](../docs/skill-examples.md#2-위험-항목은-따로-묻는다)에 있습니다
 
 ## 다시 만들기
 

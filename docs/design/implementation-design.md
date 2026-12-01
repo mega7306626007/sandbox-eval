@@ -1,5 +1,7 @@
 # sandbox-eval v0.1 구현 설계
 
+> **이 문서는 v0.1 구현 당시(2026-11-30)의 설계 기록입니다.** 이후 바뀐 점: 실행 단계 `allowlist`와 설치 단계 `open` 모드 추가, Node 프록시 기본 설정(`NODE_USE_ENV_PROXY`), 캡처 수정, `SKILL.md` 규칙 보강. 현재 동작은 [README](../../README.md)와 [docs/](../usage.md)를 기준으로 봅니다.
+
 2026-11-30 · [`detailed-design.md`](detailed-design.md)(이하 "상세 설계")를 코드로 옮기기 위한 문서다.
 범위는 로드맵 v0.1이다: OCI 드라이버, 허용 목록 프록시, CLI 도구, 터미널 캡처(`raw`), 판정·리포트.
 

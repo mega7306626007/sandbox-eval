@@ -18,7 +18,11 @@ profiles/                   네트워크 허용 목록 (한 줄에 호스트 하
 tests/
   test_units.py             런타임 없이 도는 단위 시험
   e2e_cowsay.json           종단 시험 계획 (기대 판정 verified)
+  e2e_python.json           Python(base-python) 종단 시험 (기대 판정 verified)
   e2e_isolation.json        격리 시험 계획 (기대 판정 failed)
+  e2e_run_allowlist.json    실행 단계 허용 목록 시험 (기대 판정 verified, --allow-run-hosts)
+examples/                   실제 평가 결과 폴더
+docs/skill-examples.md      스킬 대화 예시
 SKILL.md                    Claude 스킬 절차
 ```
 
@@ -38,9 +42,9 @@ validate ─▶ 승인 플래그 확인 ─▶ unverified면 리포트만 쓰고
 select backend ─▶ 이미지 준비 ─▶ create (네트워크 2개, 볼륨, 샌드박스)
    │
    ▼  try
-start_proxy(허용 도메인) ─▶ _fetch ─▶ install 단계들 ─▶ stop_proxy
-   │                                                     │
-   │                              run.mode == open이면 start_proxy("*")
+start_proxy(install 허용 도메인, open이면 "*") ─▶ _fetch ─▶ install 단계들 ─▶ stop_proxy
+   │                                                                             │
+   │                  run.mode == allowlist면 start_proxy(run 허용 도메인), open이면 start_proxy("*")
    ▼
 run 단계들 (tty) ─▶ capture (캡처 컨테이너, 네트워크 없음) ─▶ copy_out
    │
@@ -76,7 +80,8 @@ scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e-docker --backend docker
 | 대상 | 시험 |
 | --- | --- |
 | 계획 검사 | 정상 계획, 필드 오류 5종, 중복 id, `run` 단계 개수, 와일드카드 도메인 거부 |
-| 위험 항목 | `open`, `extra_hosts`, `curl \| sudo bash`, `bash <(wget …)` |
+| 위험 항목 | 설치·실행 `open`, `extra_hosts`, `curl \| sudo bash`, `bash <(wget …)` |
+| 실행 단계 허용 목록 | 프로필·도메인 합치기, 저장소 호스트 제외, 도메인 없음·`none`인데 도메인 지정·와일드카드는 오류 |
 | 판정 | 다섯 갈래 + 중단돼 기록이 빠진 단계가 `verified`를 막는지 |
 | `usage.md` | 출력 속 ```` ``` ````가 코드 블록을 깨지 않는지, 실패한 명령이 본문에 없는지 |
 | `copy_out` | 심볼릭 링크, `../`, 허용되지 않은 확장자, 가짜 PNG, 크기 초과 거부 |
