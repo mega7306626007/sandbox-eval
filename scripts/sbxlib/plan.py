@@ -287,7 +287,7 @@ def validate(plan, root):
 
     cap = plan.get("capture") or {}
     if set(cap.get("presets", ["raw"])) - {"raw"}:
-        err("v0.1 supports only the raw capture preset")
+        err("only the raw capture preset is supported")
     if cap.get("theme", "dark") not in ("dark", "light"):
         err("capture.theme must be dark or light")
     return errors, warnings

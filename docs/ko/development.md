@@ -133,7 +133,7 @@ WORKDIR /work
 - 전역 설치물이 `/work/.global/bin`에 놓이도록 환경 변수를 맞춥니다. 실행기가 `PATH` 맨 앞에 이 경로를 넣습니다.
 - 알맞은 네트워크 프로필도 같이 추가합니다.
 
-### 캡처 프리셋 추가 (v0.2 예정)
+### 캡처 프리셋 추가
 
 `images/capture/presets.json`에 항목을 추가하고, `plan.py`의 프리셋 검사(`{"raw"}`)와 `runner.capture`의 `"preset": "raw"`를 함께 고칩니다.
 

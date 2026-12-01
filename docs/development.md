@@ -132,7 +132,7 @@ WORKDIR /work
 - Set environment variables so global installs land in `/work/.global/bin`. The runner puts this path at the front of `PATH`.
 - Add a matching network profile as well.
 
-### Add a capture preset (planned for v0.2)
+### Add a capture preset
 
 Add an entry to `images/capture/presets.json`, and change the preset check in `plan.py` (`{"raw"}`) and `"preset": "raw"` in `runner.capture` together.
 
