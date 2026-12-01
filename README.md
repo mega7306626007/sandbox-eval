@@ -248,6 +248,7 @@ scripts/sbx run tests/e2e_isolation.json                            # isolation 
 scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # run-phase allowlist → verified
 scripts/sbx run tests/e2e_web.json                                  # web UI: log in to an Express app → verified
 scripts/sbx run tests/e2e_open_mode.json --allow-open                # open mode: public hosts only → verified
+scripts/sbx run tests/e2e_disk_limit.json                           # /work limits: both writers stopped → partial
 ```
 
 </details>

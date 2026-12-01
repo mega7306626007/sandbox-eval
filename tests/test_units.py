@@ -300,6 +300,15 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn(b"bytes of output dropped", out)
 
 
+class CopyOutStreamTest(unittest.TestCase):
+    def test_stream_past_the_limit_stops_without_buffering(self):
+        big = make_tar([("./huge.log", "file", b"x" * (3 << 20)), ("./after.png", "file", oci.PNG_SIG)])
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(oci.SbxError):
+                oci.safe_extract(io.BytesIO(big), d, max_stream=1 << 20)
+            self.assertEqual(os.listdir(d), [])
+
+
 class CopyOutTest(unittest.TestCase):
     def test_rejects(self):
         png = oci.PNG_SIG + b"data"
@@ -313,7 +322,7 @@ class CopyOutTest(unittest.TestCase):
             ("./big.log", "file", b"x" * (oci.MAX_FILE + 1)),
         ])
         with tempfile.TemporaryDirectory() as d:
-            written, rejected = oci.safe_extract(data, d)
+            written, rejected = oci.safe_extract(io.BytesIO(data), d)
             self.assertEqual(sorted(written), ["01-help.raw.png", "note.md"])
             self.assertEqual(sorted(os.listdir(d)), ["01-help.raw.png", "note.md"])
             self.assertEqual(len(rejected), 5)

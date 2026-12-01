@@ -27,6 +27,7 @@ tests/
   e2e_run_allowlist.json    Run phase allowlist test (expected verdict verified, --allow-run-hosts)
   e2e_web.json              Web UI capture: log in to an Express example (expected verdict verified)
   e2e_open_mode.json        open mode reaches public hosts only (expected verdict verified, --allow-open)
+  e2e_disk_limit.json       /work limits: endless writer stopped, 8GB file refused (expected verdict partial)
   e2e_claude_skill.json     Claude skill via Claude Code in the sandbox (needs a subscription token)
 examples/                   Real evaluation result folders
 docs/skill-examples.md      Skill conversation examples
@@ -94,7 +95,7 @@ What the unit tests cover:
 | Run phase allowlist | Merging profiles and domains, repository host excluded; no domains, domains given with `none`, and wildcards are errors |
 | Verdict | The five branches + whether a step whose record is missing after an abort blocks `verified` |
 | `usage.md` | ```` ``` ```` in output does not break the code block, failed commands are not in the body |
-| `copy_out` | Rejects symbolic links, `../`, disallowed extensions, fake PNGs, oversized files |
+| `copy_out` | Rejects symbolic links, `../`, disallowed extensions, fake PNGs, oversized files; stops a stream past the size limit without buffering it |
 
 ## Extending
 
@@ -183,9 +184,7 @@ Bump `version` in both manifests and in `CHANGELOG.md` together.
 
 List them with `grep -rn "shortcut:" scripts images`.
 
-| Location | Limit | When to fix |
-| --- | --- | --- |
-| `runner.py` `WORK_LIMIT_MB` | "checked with du after each step" | "switch to a hard limit once runtime volume quotas are verified" |
+There are none at the moment.
 
 ---
 

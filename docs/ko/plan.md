@@ -134,7 +134,7 @@
 | 항목 | 값 |
 | --- | --- |
 | 작업 폴더 | `/work/src` (저장소, 쓰기 가능) |
-| 쓰기 가능한 곳 | `/work` (볼륨, 사후 검사 한도 4GB), `/tmp` (512MB), `/home/sbx` (1GB) |
+| 쓰기 가능한 곳 | `/work` (볼륨, 4GB: 파일 하나는 4GB 초과 불가, 전체는 실행 중 감시), `/tmp` (512MB), `/home/sbx` (1GB) |
 | 사용자 | `sbx` (uid 10001), 호스트 이름 `sandbox` |
 | 터미널 (`run` 단계) | 100열 × 30행, `TERM=xterm-256color`, `FORCE_COLOR=1` |
 | 프록시 변수 | `HTTP(S)_PROXY`·`http(s)_proxy`, `NODE_USE_ENV_PROXY=1`(Node 내장 `fetch`·`http`도 프록시를 따름). 프록시가 없는 단계에서는 이름 조회부터 실패 |

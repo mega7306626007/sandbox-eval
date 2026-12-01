@@ -18,6 +18,7 @@ ENV_PREFIX = ("XDG_", "DOCKER_", "CONTAINER_", "CONTAINERD_")
 
 ALLOWED_EXT = {".png", ".gif", ".json", ".md", ".txt", ".log"}
 MAX_FILE, MAX_TOTAL = 20 << 20, 200 << 20
+MAX_STREAM = MAX_TOTAL + (64 << 20)  # tar bytes read from a container, including rejected members
 MAX_OUTPUT = 2 << 20  # bytes kept per stream of one step; the rest is drained and dropped
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SANDBOX_PATH = "/work/.global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -107,11 +108,26 @@ def select(name="auto"):
     return sorted(found, key=lambda f: not f["rootless"])[0]  # sort is stable, so ORDER is kept
 
 
-def safe_extract(data, dest):
-    """Write only allowed regular files from tar bytes into dest (flattened). Returns (written names, rejected list)."""
+class _Bounded:
+    """File-like wrapper that refuses to read more than `limit` bytes in total."""
+
+    def __init__(self, f, limit):
+        self.f, self.left = f, limit
+
+    def read(self, n=-1):
+        b = self.f.read(n if n is not None and n >= 0 else 1 << 20)
+        self.left -= len(b)
+        if self.left < 0:
+            raise SbxError("copy_out: stream exceeded the size limit, stopped")
+        return b
+
+
+def safe_extract(fileobj, dest, max_stream=MAX_STREAM):
+    """Stream a tar and write only allowed regular files into dest (flattened).
+    Returns (written names, rejected list). Never holds the whole archive in memory."""
     os.makedirs(dest, exist_ok=True)
     written, rejected, total = [], [], 0
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tf:
+    with tarfile.open(fileobj=_Bounded(fileobj, max_stream), mode="r|") as tf:
         for m in tf:
             if m.isdir():
                 continue
@@ -215,7 +231,7 @@ class Sandbox:
             a += ["--runtime", self.runtime]
         return a + self.labels
 
-    def create(self, image, memory, cpus):
+    def create(self, image, memory, cpus, max_file_bytes):
         self._c("network", "create", "--internal", *self.labels, self.net_int)
         self._c("network", "create", *self.labels, self.net_ext)
         self._c("volume", "create", *self.labels, self.vol)
@@ -227,6 +243,7 @@ class Sandbox:
                "NODE_OPTIONS": "--disable-warning=UNDICI-EHPA"}  # keep the experimental-feature warning out of every output
         envargs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
         self._c("run", "-d", "--name", self.box, *self._harden(memory, cpus), "--network", self.net_int,
+                "--ulimit", f"fsize={max_file_bytes}:{max_file_bytes}",  # kernel-enforced: no single file past the /work limit
                 "-v", f"{self.vol}:/work", "-w", "/work", *envargs, image, "sleep", "infinity")
 
     def exec(self, cmd, timeout, tty=False, workdir=None, container=None, input=None, size=(100, 30), secrets=None):
@@ -280,8 +297,19 @@ class Sandbox:
                 "-e", "HOME=/home/sbx", image, "sleep", "infinity")
 
     def copy_out(self, container, path, dest):
-        p = self._c("exec", container, "tar", "-cf", "-", "-C", path, ".", timeout=120)
-        return safe_extract(p.stdout, dest)
+        p = subprocess.Popen([self.bin, "exec", container, "tar", "-cf", "-", "-C", path, "."],
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=_env())
+        timer = threading.Timer(120, p.kill)
+        timer.start()
+        try:
+            return safe_extract(p.stdout, dest)
+        except tarfile.TarError as e:
+            raise SbxError(f"copy_out: unreadable tar stream ({e})")
+        finally:
+            timer.cancel()
+            if p.poll() is None:
+                p.kill()
+            p.wait()
 
     def destroy(self):
         for c in (self.cap, self.proxy, self.box):

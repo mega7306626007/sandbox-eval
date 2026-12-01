@@ -252,6 +252,7 @@ scripts/sbx run tests/e2e_isolation.json                            # 격리 →
 scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # 실행 단계 허용 목록 → verified
 scripts/sbx run tests/e2e_web.json                                  # 웹 UI: Express 앱에 로그인 → verified
 scripts/sbx run tests/e2e_open_mode.json --allow-open                # open 모드: 공개 호스트만 → verified
+scripts/sbx run tests/e2e_disk_limit.json                           # /work 한도: 두 쓰기 모두 중단 → partial
 ```
 
 </details>

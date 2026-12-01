@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows [Kee
 - Session, message, request and tool-call ids from `capture: "claude"` runs are scrubbed from results.
 - `open` mode refuses IP literals, single-label names and internal names, so the host, LAN and cloud metadata addresses stay unreachable.
 - At most 2 MB of stdout and stderr is kept per step, so a noisy tool cannot exhaust host memory or disk.
+- `/work`: no single file past 4GB (`--ulimit fsize`), and total usage is checked every 0.5 s while a step runs; past the limit the step is stopped (previously checked only after the step).
+- `copy_out` streams the tar and stops past 264 MB instead of reading it all into memory.
 
 ### Fixed
 

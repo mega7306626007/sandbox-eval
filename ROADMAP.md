@@ -33,7 +33,7 @@ Status as of v0.1. Each item links to its tracking issue.
 ## Hardening and cleanup
 
 - [x] Fold long capture output by screen rows
-- [ ] Hard disk quota for `/work` — [#3](https://github.com/spro1/sandbox-eval/issues/3)
-- [ ] Stream `copy_out` instead of buffering the whole tar — [#4](https://github.com/spro1/sandbox-eval/issues/4)
+- [x] `/work` limit enforced while steps run (per-file kernel limit + live total check)
+- [x] Stream `copy_out` instead of buffering the whole tar
 - [ ] More network profiles and base images (crates, Go) — [#5](https://github.com/spro1/sandbox-eval/issues/5)
 - [ ] Public release checklist: Pages, vulnerability reporting, topics, tag — [#9](https://github.com/spro1/sandbox-eval/issues/9)

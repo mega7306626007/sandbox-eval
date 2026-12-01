@@ -28,6 +28,7 @@ tests/
   e2e_run_allowlist.json    실행 단계 허용 목록 시험 (기대 판정 verified, --allow-run-hosts)
   e2e_web.json              웹 UI 캡처: Express 예제에 로그인 (기대 판정 verified)
   e2e_open_mode.json        open 모드는 공개 호스트에만 닿음 (기대 판정 verified, --allow-open)
+  e2e_disk_limit.json       /work 한도: 끝없는 쓰기 중단, 8GB 파일 거부 (기대 판정 partial)
   e2e_claude_skill.json     샌드박스 안 Claude Code로 Claude 스킬 실행 (구독 토큰 필요)
 examples/                   실제 평가 결과 폴더
 docs/skill-examples.md      스킬 대화 예시
@@ -95,7 +96,7 @@ scripts/sbx run tests/e2e_web.json --out /tmp/web
 | 실행 단계 허용 목록 | 프로필·도메인 합치기, 저장소 호스트 제외, 도메인 없음·`none`인데 도메인 지정·와일드카드는 오류 |
 | 판정 | 다섯 갈래 + 중단돼 기록이 빠진 단계가 `verified`를 막는지 |
 | `usage.md` | 출력 속 ```` ``` ````가 코드 블록을 깨지 않는지, 실패한 명령이 본문에 없는지 |
-| `copy_out` | 심볼릭 링크, `../`, 허용되지 않은 확장자, 가짜 PNG, 크기 초과 거부 |
+| `copy_out` | 심볼릭 링크, `../`, 허용되지 않은 확장자, 가짜 PNG, 크기 초과 거부. 크기 한도를 넘는 스트림은 메모리에 담지 않고 중단 |
 
 ## 확장하기
 
@@ -184,9 +185,7 @@ claude plugin validate .claude-plugin/marketplace.json
 
 `grep -rn "shortcut:" scripts images`로 목록을 볼 수 있습니다.
 
-| 위치 | 한계 | 고칠 시점 |
-| --- | --- | --- |
-| `runner.py` `WORK_LIMIT_MB` | `/work` 한도는 단계가 끝난 뒤 검사 | 런타임이 볼륨 크기 제한을 지원하는지 확인 후 |
+지금은 없습니다.
 
 ---
 

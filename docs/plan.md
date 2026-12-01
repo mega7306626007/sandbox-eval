@@ -131,7 +131,7 @@ What `stdout_contains` checks depends on the step. `capture: "terminal"` and `"n
 | Item | Value |
 | --- | --- |
 | Working folder | `/work/src` (the repository, writable) |
-| Writable locations | `/work` (volume, 4GB limit checked after the step), `/tmp` (512MB), `/home/sbx` (1GB) |
+| Writable locations | `/work` (volume, 4GB: no single file past 4GB, total watched while steps run), `/tmp` (512MB), `/home/sbx` (1GB) |
 | User | `sbx` (uid 10001), host name `sandbox` |
 | Terminal (`run` steps) | 100 columns × 30 rows, `TERM=xterm-256color`, `FORCE_COLOR=1` |
 | Proxy variables | `HTTP(S)_PROXY`, `http(s)_proxy`, `NODE_USE_ENV_PROXY=1` (Node's built-in `fetch` and `http` also follow the proxy). In a phase with no proxy, even name lookup fails |

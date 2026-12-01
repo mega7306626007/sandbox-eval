@@ -53,7 +53,8 @@ grep -i filtered logs/proxy.log
 | `wget: bad address`, `ENOTFOUND <도메인>`인데 `proxy.log`에 기록이 없음 | busybox `wget`이나 프록시를 지원하지 않는 HTTP 라이브러리(Node `got` 등). Node 내장 `fetch`·`http`는 `NODE_USE_ENV_PROXY=1`로 프록시를 따름 | 도구 문제. 다른 설치 방법을 찾거나 `failed`로 기록 |
 | `Killed`, 종료 코드 137, 상태 `fail` | 메모리 한도 초과 | `limits.memory`를 늘림. 런타임 VM 메모리의 절반이 상한이므로 VM 메모리도 확인 |
 | 상태 `timeout` | 단계 제한 시간 초과 | `timeout`을 늘림 (네이티브 빌드는 `15m` 이상) |
-| `/work 사용량이 4096MB 초과` | 의존성이 매우 큼 | v0.1에서는 한도 고정 (`runner.py`의 `WORK_LIMIT_MB`) |
+| `/work usage exceeded 4096MB (N MB), step stopped` | 단계가 `/work`에 4GB 넘게 씀 (의존성, 빌드 결과물, 데이터) | 한도는 고정입니다(`runner.py`의 `WORK_LIMIT_MB`). 부가 설치를 줄이거나 같은 단계에서 빌드 캐시를 지우세요 |
+| `File size limit exceeded`, `EFBIG` | 파일 하나가 4GB에 도달 | 같은 한도를 커널이 파일 단위로 강제 |
 | `node-gyp` 오류, `gcc: not found` | 네이티브 모듈 빌드 도구 없음 | 기본 이미지에 빌드 도구가 없음. 미리 빌드된 바이너리가 있는 버전을 쓰거나 이미지 추가 |
 
 ## 실행 단계

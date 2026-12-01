@@ -1,0 +1,66 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/piuccio/cowsay",
+    "commit": "eef317a302d025e3f31787566727c49eaee43648"
+  },
+  "kind": "cli",
+  "sandbox": {
+    "image": "base-node",
+    "limits": {
+      "cpus": 1,
+      "memory": "1g",
+      "timeout_total": "10m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": []
+    },
+    "run": {
+      "mode": "none"
+    }
+  },
+  "steps": [
+    {
+      "id": "many-files",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "A step that never stops writing files is stopped soon after passing the /work limit (expected to fail)",
+      "run": "i=0; while true; do i=$((i+1)); dd if=/dev/zero of=/work/f$i bs=1M count=500 status=none || break; done; echo stopped-by-itself",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "stopped-by-itself"
+      },
+      "timeout": "2m"
+    },
+    {
+      "id": "cleanup-1",
+      "phase": "run",
+      "run": "rm -f /work/f*; du -sm /work",
+      "expect": {
+        "exit": 0
+      }
+    },
+    {
+      "id": "one-huge-file",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "One file past the limit: refused by the kernel (expected to fail)",
+      "run": "dd if=/dev/zero of=/work/big bs=1M count=8000 status=none; echo dd-exit=$?; ls -l /work/big",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "dd-exit=0"
+      }
+    },
+    {
+      "id": "cleanup-2",
+      "phase": "run",
+      "run": "rm -f /work/big; du -sm /work",
+      "expect": {
+        "exit": 0
+      }
+    }
+  ]
+}

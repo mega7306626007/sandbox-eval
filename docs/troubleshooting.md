@@ -50,7 +50,8 @@ grep -i filtered logs/proxy.log
 | `wget: bad address` or `ENOTFOUND <domain>` but nothing in `proxy.log` | busybox `wget` or an HTTP library that ignores the proxy (Node `got`, etc.). Node's built-in `fetch` and `http` follow the proxy with `NODE_USE_ENV_PROXY=1` | A problem with the tool. Find another install method or record it as `failed` |
 | `Killed`, exit code 137, status `fail` | Memory limit exceeded | Raise `limits.memory`. The cap is half the runtime VM memory, so check the VM memory too |
 | Status `timeout` | Step timeout exceeded | Raise `timeout` (`15m` or more for native builds) |
-| `/work usage exceeded 4096MB` | Dependencies are very large | The limit is fixed in v0.1 (`WORK_LIMIT_MB` in `runner.py`) |
+| `/work usage exceeded 4096MB (N MB), step stopped` | The step wrote more than 4GB under `/work` (dependencies, build output, data) | The limit is fixed (`WORK_LIMIT_MB` in `runner.py`). Install fewer extras, or clean build caches in the same step |
+| `File size limit exceeded`, `EFBIG` | One file reached 4GB | Same limit, enforced per file by the kernel |
 | `node-gyp` error, `gcc: not found` | No build tools for native modules | The base images have no build tools. Use a version with prebuilt binaries or add an image |
 
 ## Run phase

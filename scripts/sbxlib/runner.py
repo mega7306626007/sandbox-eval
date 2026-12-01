@@ -6,6 +6,7 @@ import secrets
 import shlex
 import shutil
 import signal
+import threading
 import time
 from datetime import datetime, timezone
 from urllib.parse import urlparse
@@ -13,7 +14,7 @@ from urllib.parse import urlparse
 from . import oci, plan as P, report
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-WORK_LIMIT_MB = 4096  # shortcut: checked with du after each step; switch to a hard limit once runtime volume quotas are verified
+WORK_LIMIT_MB = 4096  # per-file hard limit (ulimit fsize); total checked every 0.5 s while a step runs, so it can overshoot by about write speed x 0.5 s
 ENV_KEY_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
@@ -265,9 +266,34 @@ def run(args):
         print(f"[{status:7}] {step['id']} ({res['seconds']}s)" + (f" — {'; '.join(reasons)}" if reasons else ""),
               flush=True)
 
-    def over_disk():
-        r = sbx.exec("du -sm /work | cut -f1", 120)
-        return r["exit"] == 0 and r["stdout"].strip().isdigit() and int(r["stdout"]) > WORK_LIMIT_MB
+    def work_mb():
+        r = sbx.exec("du -sxm /work | cut -f1", 120)
+        mb = r["stdout"].strip()
+        return int(mb) if r["exit"] == 0 and mb.isdigit() else 0
+
+    def watched(cmd, limit, **kw):
+        """Run a step while checking /work every 0.5 s; past the limit, stop every sandbox process.
+        Returns (result, reason or None)."""
+        stop, used = threading.Event(), []
+
+        def watch():
+            while not stop.wait(0.5):
+                mb = work_mb()
+                if mb > WORK_LIMIT_MB:
+                    used.append(mb)
+                    sbx.exec("kill -9 -1", 10)  # every sandbox process except PID 1 (the container's sleep)
+                    return
+
+        t = threading.Thread(target=watch, daemon=True)
+        t.start()
+        try:
+            res = sbx.exec(cmd, limit, **kw)
+        finally:
+            stop.set()
+            t.join(130)
+        if not used and work_mb() > WORK_LIMIT_MB:  # a fast writer can finish between two checks
+            used.append(work_mb())
+        return res, (f"/work usage exceeded {WORK_LIMIT_MB}MB ({used[0]}MB), step stopped" if used else None)
 
     signal.signal(signal.SIGTERM, _interrupt)
     deadline = time.monotonic() + total
@@ -275,7 +301,7 @@ def run(args):
     try:
         base_tag, meta["environment"]["image_digest"] = image(sbx, sb["image"])
         sbx.proxy_image, _ = image(sbx, "proxy")
-        sbx.create(base_tag, f"{mem_mb}m", lim.get("cpus", 2))  # no secrets in the container itself
+        sbx.create(base_tag, f"{mem_mb}m", lim.get("cpus", 2), WORK_LIMIT_MB << 20)  # no secrets in the container
         inst_mode = ((plan.get("network") or {}).get("install") or {}).get("mode", "allowlist")
         sbx.start_proxy("*" if inst_mode == "open" else P.hosts(plan, ROOT))
 
@@ -283,19 +309,18 @@ def run(args):
         fetch = {"id": "_fetch", "phase": "install",
                  "run": f"git clone -q {repo} /work/src && git -C /work/src checkout -q {commit} "
                         f"&& git -C /work/src rev-parse HEAD"}
-        res = sbx.exec(fetch["run"], 600)
-        ok = res["exit"] == 0 and res["stdout"].strip().startswith(commit)
-        record(fetch, res, "pass" if ok else "fail", [] if ok else ["could not fetch the repository, or the commit differs"])
+        res, disk = watched(fetch["run"], 600)
+        ok = res["exit"] == 0 and res["stdout"].strip().startswith(commit) and not disk
+        record(fetch, res, "pass" if ok else "fail",
+               [] if ok else [disk or "could not fetch the repository, or the commit differs"])
 
         for step in [s for s in plan["steps"] if s["phase"] == "install"]:
             left = deadline - time.monotonic()
             if not ok or left <= 0:
                 record(step, None, "skipped", ["an earlier step failed" if not ok else "total timeout reached"])
                 continue
-            res = sbx.exec(step["run"], min(P.duration(step.get("timeout"), 300), left), workdir="/work/src")
-            status, reasons = check_expect(sbx, step, res)
-            if status == "pass" and over_disk():
-                status, reasons = "fail", [f"/work usage exceeded {WORK_LIMIT_MB}MB"]
+            res, disk = watched(step["run"], min(P.duration(step.get("timeout"), 300), left), workdir="/work/src")
+            status, reasons = ("fail", [disk]) if disk else check_expect(sbx, step, res)
             record(step, res, status, reasons)
             ok = status == "pass"
 
@@ -315,8 +340,8 @@ def run(args):
             limit = min(P.duration(step.get("timeout"), 300), left)
             cap = step.get("capture", "none")
             if cap == "browser":
-                res = sbx.exec(browser_start(step, limit), limit, workdir="/work/src", secrets=secret_values)
-                status, reasons = check_expect(sbx, step, res)
+                res, disk = watched(browser_start(step, limit), limit, workdir="/work/src", secrets=secret_values)
+                status, reasons = ("fail", [disk]) if disk else check_expect(sbx, step, res)
                 if status != "pass":
                     record(step, res, status, reasons)
                     continue
@@ -325,8 +350,8 @@ def run(args):
                               "port": step["browser"]["port"], "pages": step["browser"]["pages"],
                               "contains": (step.get("expect") or {}).get("page_contains")})
                 continue
-            res = sbx.exec(step["run"], limit, tty=cap != "claude", workdir="/work/src", secrets=secret_values)
-            status, reasons = check_expect(sbx, step, res)
+            res, disk = watched(step["run"], limit, tty=cap != "claude", workdir="/work/src", secrets=secret_values)
+            status, reasons = ("fail", [disk]) if disk else check_expect(sbx, step, res)
             shown = redact(res["stdout"] + res["stderr"], secret_values)
             if cap == "claude":
                 try:
