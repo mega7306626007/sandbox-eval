@@ -109,7 +109,8 @@ The `github` profile is needed when installation fetches other GitHub repositori
 | `run` | Yes | Shell command | Runs with `sh -c` in `/work/src` |
 | `timeout` | No | `30s`, `5m` | Default 5 minutes. When exceeded, the step is killed and marked `timeout` |
 | `expect` | No | Table below | Without it, only exit code 0 is checked |
-| `capture` | No | `terminal` `none` | Default `none`. Only meaningful for `run` steps |
+| `capture` | No | `terminal` `claude` `browser` `none` | Default `none`. Only meaningful for `run` steps. See [Capture types](#capture-types) |
+| `browser` | With `capture: browser` | Object | Port and pages to open; see below |
 | `caption` | No | One line | Used as the heading in `usage.md` and as the step description in cards |
 
 There must be 1-5 `run` steps. There is no limit on the number of `install` steps.
@@ -121,6 +122,7 @@ There must be 1-5 `run` steps. There is no limit on the number of `install` step
 | `exit` | The exit code must equal this value (default 0). To demonstrate a failure, set it to `1` etc. |
 | `stdout_contains` | The output, with color codes removed, must contain this string |
 | `file_exists` | This path must exist after the step ends. Relative paths are based on `/work/src` |
+| `page_contains` | Only with `capture: browser`. At least one page's visible text must contain this string |
 
 What `stdout_contains` checks differs by phase. `run` steps run in a pseudo-terminal, so standard error is merged in. `install` steps check standard output only.
 
@@ -134,6 +136,39 @@ What `stdout_contains` checks differs by phase. `run` steps run in a pseudo-term
 | Terminal (`run` steps) | 100 columns × 30 rows, `TERM=xterm-256color`, `FORCE_COLOR=1` |
 | Proxy variables | `HTTP(S)_PROXY`, `http(s)_proxy`, `NODE_USE_ENV_PROXY=1` (Node's built-in `fetch` and `http` also follow the proxy). In a phase with no proxy, even name lookup fails |
 | Kept between steps | All files in the three locations above (steps run one after another in the same container) |
+
+### Capture types
+
+| `capture` | What the step does | Screenshot |
+| --- | --- | --- |
+| `terminal` | Runs the command in a 100×30 pseudo-terminal | The terminal output. Long output is folded by screen rows; the prompt and exit line always stay |
+| `claude` | Runs `claude -p … --output-format stream-json --verbose` | The Claude session: model and loaded skills, tool calls, replies, errors, result. `usage.md` gets the same summary |
+| `browser` | Starts the command **in the background** and waits until `browser.port` accepts connections | One screenshot per page, taken by a browser in the capture container on the sandbox's internal network |
+| `none` | Runs the command | None |
+
+**`browser`**
+
+```json
+{ "id": "auth-example", "phase": "run", "run": "node examples/auth/index.js", "capture": "browser",
+  "browser": {
+    "port": 3000,
+    "pages": [
+      { "path": "/login", "wait_for": "form" },
+      { "path": "/login", "wait_for": "form",
+        "actions": [ { "fill": ["#username", "tj"] }, { "fill": ["#password", "foobar"] }, { "click": "input[type=submit]" } ] }
+    ]
+  },
+  "expect": { "page_contains": "Authenticated as tj" } }
+```
+
+| Field | Value |
+| --- | --- |
+| `port` | Port the server listens on inside the sandbox (1-65535). The step passes its first check when the port opens within the step timeout (at most 120 seconds) |
+| `pages[]` | 1-5 pages. Each opens fresh at `path` (must start with `/`) |
+| `pages[].wait_for` | Optional CSS selector to wait for (10 seconds) |
+| `pages[].actions` | Optional, in order: `{"click": sel}`, `{"fill": [sel, text]}`, `{"press": [sel, key]}` |
+
+The step passes when the port opened, every page loaded with HTTP status below 400, and `page_contains` (if set) appears on at least one page. Results per page are in `logs/browser.json`. The server keeps running until the sandbox is removed. Runtime network rules still apply: with `run.mode: none`, the app can reach nothing outside the sandbox.
 
 ### `capture`
 

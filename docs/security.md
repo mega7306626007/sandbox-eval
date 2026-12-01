@@ -16,7 +16,7 @@
 | Resource exhaustion | CPU, memory, 512 processes, tmpfs size, per-step and total timeouts, `/work` usage check |
 | Instructions in docs steer the agent | `SKILL.md` rules: repository text is treated as data only, and the only command run on the host is `sbx` |
 | Malicious content in output files | On extraction: regular files only, allowed extensions (`.png .gif .json .md .txt .log`), size and PNG signature checks. Symbolic links and path escapes are rejected |
-| Capture browser opens a malicious page | The browser runs in a separate container with no network. It only renders recorded text |
+| Capture browser opens a malicious page | The browser runs in a separate, hardened container. For terminal and Claude screens it has no network and only renders recorded text (inserted with `textContent`, never as HTML). For web apps it joins only the sandbox's internal network, and each page gets a fresh browser tab |
 | Personal information shows up on screen | User and host name fixed to `sbx@sandbox`, path fixed to `/work` |
 
 ## Container options
@@ -72,6 +72,8 @@ Confirmed on macOS (arm64), Podman 6.0.1 rootless, with `tests/e2e_isolation.jso
 | Install phase, direct connection bypassing the proxy | `Network unreachable` |
 | Run phase, direct external connection | `ENETUNREACH` |
 | Run phase `allowlist`, allowed domain | Connected (`tests/e2e_run_allowlist.json`) |
+| Web UI capture with `run.mode: none` | Capture container reached the app on the internal network; nothing else (`tests/e2e_web.json`) |
+| Claude Code inside the sandbox with a subscription token | Only `api.anthropic.com` reached in the run phase; token not present in results (`tests/e2e_claude_skill.json`) |
 | Run phase `allowlist`, other domain or repository host | Blocked |
 | Run phase `allowlist`, direct connection bypassing the proxy | `ENETUNREACH` |
 | Install phase `open`, arbitrary domain | Connected; the following run phase is blocked |

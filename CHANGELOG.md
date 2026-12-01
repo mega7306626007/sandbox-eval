@@ -7,9 +7,18 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - Apache-2.0 license.
+- Claude Code plugin and marketplace manifests (`.claude-plugin/`), with icon.
+- `capture: "browser"`: web UI screenshots with click/fill/press actions and `expect.page_contains` (`tests/e2e_web.json`).
+- `capture: "claude"`: Claude session screenshot and transcript from `claude -p` stream-json.
+- Evaluating Claude skills with Claude Code inside the sandbox on a subscription token (`claude setup-token`), with only `api.anthropic.com` reachable in the run phase (`tests/e2e_claude_skill.json`, verified with anthropics/skills `internal-comms`).
 - `--env-file` values (8+ characters) are redacted as `<redacted:NAME>` in logs, reports and screenshots.
-- `tests/e2e_claude_skill.json`: evaluate a Claude skill with Claude Code running inside the sandbox on a subscription token (`claude setup-token`), with only `api.anthropic.com` reachable in the run phase. Verified with anthropics/skills `internal-comms` (`examples/claude-skill-internal-comms@e4bb5d9`).
+- `sbx gc --images` removes images built from older versions of `images/`.
 - Usage guide section "Evaluating Claude skills".
+
+### Fixed
+
+- Terminal capture folds long output by screen rows; the prompt never scrolls off.
+- Image tagging ignores caches such as `__pycache__` (previously crashed).
 
 ## [0.1.0] - 2026-12-01
 

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "sandbox-eval",
+  "version": "0.1.0",
+  "description": "Run any GitHub repository in a locked-down container on your machine and keep a verdict, a usage guide and screenshots as proof.",
+  "author": { "name": "sandbox-eval contributors" },
+  "homepage": "https://github.com/spro1/sandbox-eval",
+  "repository": "https://github.com/spro1/sandbox-eval",
+  "license": "Apache-2.0",
+  "keywords": ["sandbox", "container", "evaluation", "podman", "docker", "screenshots"],
+  "skills": ["./"]
+}

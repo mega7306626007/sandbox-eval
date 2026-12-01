@@ -49,22 +49,34 @@ scripts/sbx run tests/e2e_cowsay.json
 | `sbx-base-node` | about 350MB | Node 22 + git |
 | `sbx-base-python` | about 150MB | Python 3.12 + git |
 | `sbx-proxy` | about 10MB | tinyproxy allowlist proxy |
-| `sbx-capture` | about 2.5GB | Playwright + Chromium + Korean fonts |
+| `sbx-capture` | about 2.6GB | Playwright + Chromium + CJK fonts |
 
-The image tag is a hash of the contents of the `images/<name>/` folder. If you change a file in that folder, the image is rebuilt on the next run. Old tags are not removed automatically, so clean up with `podman image prune` from time to time.
+The image tag is a hash of the contents of the `images/<name>/` folder. If you change a file in that folder, the image is rebuilt on the next run. Old tags are not removed automatically; `scripts/sbx gc --images` removes them (only `sbx-` images whose tag no longer matches).
 
 ## 2. Using it as a Claude skill
 
 ### 2.1 Link the skill
 
-```sh
-git clone https://github.com/<account>/sandbox-eval.git
-cd sandbox-eval
-mkdir -p ~/.claude/skills
-ln -s "$PWD" ~/.claude/skills/sandbox-eval
+Install it as a Claude Code plugin (Claude Code 2.1.275 or later):
+
+```
+/plugin install sandbox-eval --marketplace spro1/sandbox-eval
 ```
 
-To use it only in one project, link it into that project's `.claude/skills/sandbox-eval`. When you reopen Claude Code, the `sandbox-eval` skill appears in the list.
+Or in two steps, which also works on older versions and from a shell (`claude plugin …`):
+
+```
+/plugin marketplace add spro1/sandbox-eval
+/plugin install sandbox-eval@sandbox-eval
+```
+
+For development, add your clone as a local marketplace instead; the plugin then reads your working copy directly:
+
+```sh
+claude plugin marketplace add "$PWD" && claude plugin install sandbox-eval@sandbox-eval
+```
+
+Check with `claude plugin list`. A new Claude Code session then has the `sandbox-eval` skill.
 
 ### 2.2 Ask
 
@@ -300,7 +312,7 @@ A Claude skill only does something when a model uses it. sandbox-eval runs **a s
    claude setup-token
    printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' '<token>' > ~/.sbx-claude.env && chmod 600 ~/.sbx-claude.env
    ```
-2. In the plan: install Claude Code and copy the skill into `~/.claude/skills` in `install` steps; open only `api.anthropic.com` in the run phase; call `claude -p` with a request that does **not** name the skill; check the stream for the skill call and the produced file.
+2. In the plan: install Claude Code and copy the skill into `~/.claude/skills` in `install` steps; open only `api.anthropic.com` in the run phase; call `claude -p … --output-format stream-json --verbose` with a request that does **not** name the skill, with `capture: "claude"`; check the stream for the skill call and the produced file. The screenshot then shows the session: loaded skills, tool calls, replies and the result.
    ```json
    "requires": ["api-key:CLAUDE_CODE_OAUTH_TOKEN"],
    "network": { "install": { "mode": "allowlist", "profiles": ["npm"] },

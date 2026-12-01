@@ -25,6 +25,8 @@ tests/
   e2e_python.json           Python (base-python) end-to-end test (expected verdict verified)
   e2e_isolation.json        Isolation test plan (expected verdict failed)
   e2e_run_allowlist.json    Run phase allowlist test (expected verdict verified, --allow-run-hosts)
+  e2e_web.json              Web UI capture: log in to an Express example (expected verdict verified)
+  e2e_claude_skill.json     Claude skill via Claude Code in the sandbox (needs a subscription token)
 examples/                   Real evaluation result folders
 docs/skill-examples.md      Skill conversation examples
 SKILL.md                    Claude skill procedure
@@ -77,6 +79,9 @@ scripts/sbx run tests/e2e_run_allowlist.json --out /tmp/runallow --allow-run-hos
 
 # Compare runtimes
 scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e-docker --backend docker
+
+# Web UI capture: verified, screenshots of the login page before and after logging in
+scripts/sbx run tests/e2e_web.json --out /tmp/web
 ```
 
 What the unit tests cover:
@@ -156,13 +161,29 @@ If option differences show up in Docker or nerdctl, branch on `self.bin` in `oci
 - Passing `--network` twice when creating the proxy: reported to be supported by Docker 25 or later, nerdctl and Podman, but confirmed on Podman only.
 - Field names in `info --format json`: `_info()` reads Podman (`host`) and the Docker family (`ServerVersion`) separately.
 
+## Plugin packaging
+
+The repository root is both the skill and a Claude Code plugin:
+
+- `.claude-plugin/plugin.json` declares the plugin with `"skills": ["./"]`, so the root `SKILL.md` is the plugin's skill and `scripts/`, `images/`, `profiles/` sit next to it.
+- `.claude-plugin/marketplace.json` lists that plugin, so `/plugin marketplace add spro1/sandbox-eval` works.
+- `.claude-plugin/icon.png` is the listing icon (1024×1024).
+
+Check both manifests before a release:
+
+```sh
+claude plugin validate .
+claude plugin validate .claude-plugin/marketplace.json
+```
+
+Bump `version` in both manifests and in `CHANGELOG.md` together.
+
 ## Known shortcuts
 
 List them with `grep -rn "shortcut:" scripts images`.
 
 | Location | Limit | When to fix |
 | --- | --- | --- |
-| `images/capture/shoot.py` | "wrapped lines can still exceed maxRows and push the top off screen" | "fold by screen rows if this shows up often" |
 | `runner.py` `WORK_LIMIT_MB` | "checked with du after each step" | "switch to a hard limit once runtime volume quotas are verified" |
 
 ---

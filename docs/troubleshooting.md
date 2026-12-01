@@ -72,7 +72,11 @@ A failed capture does not change the verdict. Look at `capture_error` in `report
 | --- | --- | --- |
 | `No module named 'playwright'` | The capture image is outdated | Check that `images/capture/Containerfile` is current. It is rebuilt automatically when its content changes |
 | Chromium launch error | Out of memory | Raise the runtime VM memory (capture container limit is 2GB) |
-| Top lines are cut off | Even after folding (`… N lines omitted …`), many long lines push it past 30 rows | Known limit (the `shortcut:` comment in `shoot.py`). Demo with a command that has shorter output |
+| A line ends with `…` | Lines longer than 3 screen rows are clipped so the screen stays readable | Expected. The full output is in `logs/steps.jsonl` |
+| `port N did not open` | The server failed to start, listens on another port, or binds only a different interface | Check the log tail in the step output; make it listen on `0.0.0.0` or `127.0.0.1` at `browser.port` |
+| `no page contains '…'` | The text is not in the page's visible text, or an action did not do what was expected | Look at the page screenshots; add `wait_for` for content that loads later |
+| `TimeoutError` in a page result | A `wait_for` selector or an action target never appeared | Check the selector against the screenshot |
+| Web page looks unstyled | The page loads CSS or fonts from the internet, which the run phase blocks | Expected with `run.mode: none`; allow those hosts with `run.mode: allowlist` if needed |
 | Gaps between Korean characters | The terminal draws Korean characters 2 columns wide | Expected |
 
 ## If it still does not work

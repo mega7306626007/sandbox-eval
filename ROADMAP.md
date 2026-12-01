@@ -16,12 +16,13 @@ Status as of v0.1. Each item links to its tracking issue.
 
 ## Next (v0.2)
 
-- [ ] Web UI capture (`capture: browser`) — [#4](https://github.com/spro1/sandbox-eval/issues/4)
+- [x] Web UI capture (`capture: browser`) with click/fill/press actions
 - [ ] `card` (1080×1350) and `reels` (1080×1920) capture presets — [#5](https://github.com/spro1/sandbox-eval/issues/5)
 
 ## Later (v0.3)
 
-- [x] Evaluate Claude skills with Claude Code inside the sandbox on a subscription token (`tests/e2e_claude_skill.json`)
+- [x] Evaluate Claude skills with Claude Code inside the sandbox on a subscription token (`tests/e2e_claude_skill.json`), with a session screenshot
+- [x] Distribute as a Claude Code plugin (`/plugin install sandbox-eval --marketplace spro1/sandbox-eval`)
 - [ ] MCP servers, a dedicated capture view for skill conversations, and a host-side relay so no token enters the sandbox — [#10](https://github.com/spro1/sandbox-eval/issues/10)
 - [ ] Verify gVisor (`runsc`) and Kata runtimes — [#11](https://github.com/spro1/sandbox-eval/issues/11)
 
@@ -31,7 +32,7 @@ Status as of v0.1. Each item links to its tracking issue.
 
 ## Hardening and cleanup
 
-- [ ] Fold long capture output by screen rows — [#6](https://github.com/spro1/sandbox-eval/issues/6)
+- [x] Fold long capture output by screen rows
 - [ ] Hard disk quota for `/work` — [#7](https://github.com/spro1/sandbox-eval/issues/7)
 - [ ] Stream `copy_out` instead of buffering the whole tar — [#8](https://github.com/spro1/sandbox-eval/issues/8)
 - [ ] More network profiles and base images (crates, Go) — [#9](https://github.com/spro1/sandbox-eval/issues/9)

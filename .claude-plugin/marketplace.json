@@ -1,0 +1,16 @@
+{
+  "name": "sandbox-eval",
+  "owner": {
+    "name": "sandbox-eval contributors"
+  },
+  "description": "sandbox-eval: evaluate GitHub repositories in a locked-down container sandbox.",
+  "plugins": [
+    {
+      "name": "sandbox-eval",
+      "source": "./",
+      "description": "Run any GitHub repository in a locked-down container on your machine and keep a verdict, a usage guide and screenshots as proof.",
+      "version": "0.1.0",
+      "license": "Apache-2.0"
+    }
+  ]
+}

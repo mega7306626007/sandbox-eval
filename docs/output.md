@@ -9,6 +9,7 @@ Each evaluation leaves one folder, `~/sandbox-eval-results/<repository name>@<7-
 ```
 ~/sandbox-eval-results/cowsay@eef317a/
   report.html          summary page (open in a browser)
+  logs/browser.json    per-page results of browser steps (status, error, page_contains)
   plan.json            the plan that ran (last attempt)
   report.json          verdict and per-step results
   usage.md             usage for people to read
@@ -116,6 +117,15 @@ Commands that did not pass are not included in the usage body. Output is text wi
 | Failed steps | Red `✗ exit N` on the last line. The error screen is also kept as evidence for the verdict |
 
 Output is redrawn exactly as recorded in the pseudo-terminal during the actual run. Color codes are kept.
+
+
+## Screenshot types
+
+| Step capture | File name | Content |
+| --- | --- | --- |
+| `terminal` | `NN-<id>.raw.png` | Terminal output, folded by screen rows when long |
+| `claude` | `NN-<id>.raw.png` | Claude session: loaded skills, tool calls, replies, result |
+| `browser` | `NN-<id>.pK.raw.png` | Page K of the step, after its actions |
 
 ## `logs/steps.jsonl`
 

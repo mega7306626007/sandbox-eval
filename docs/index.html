@@ -131,7 +131,7 @@ summary: <span class="hl">…/report.html</span> <span class="d"># opens in your
       <li><b>Plan</b>It writes <code>plan.json</code>: install steps, demo steps, expected results, network.</li>
       <li><b>Approve</b>You see the plan and every risky item. Nothing runs until you say go.</li>
       <li><b>Run</b>Install through an allowlist proxy, then cut the network and run the demos.</li>
-      <li><b>Prove</b>Screenshots, verdict and a summary page land in one folder. Everything else is deleted.</li>
+      <li><b>Prove</b>Screenshots of the terminal, the web UI or the Claude session, plus a verdict and a summary page, land in one folder. Everything else is deleted.</li>
     </ol>
     <div style="height:28px"></div>
     <table class="net">
@@ -164,19 +164,18 @@ summary: <span class="hl">…/report.html</span> <span class="d"># opens in your
 <section id="start">
   <div class="wrap">
     <h2>Get started</h2>
-    <p class="sub">You need Python 3.10+ and one container runtime: Podman, nerdctl or Docker. No Python packages to install.</p>
+    <p class="sub">You need Python 3.10+ and one container runtime: Podman, nerdctl or Docker. No Python packages to install. Install it as a Claude Code plugin, or clone it and run the CLI.</p>
     <div class="two">
       <div>
         <h3>Use it as a Claude skill</h3>
-<pre class="code">git clone https://github.com/spro1/sandbox-eval.git
-ln -s "$PWD/sandbox-eval" ~/.claude/skills/sandbox-eval</pre>
+<pre class="code">/plugin install sandbox-eval --marketplace spro1/sandbox-eval</pre>
 <pre class="code" style="margin-top:12px"><span class="d">&gt;</span> Try https://github.com/sindresorhus/slugify-cli
   in a sandbox and verify it works</pre>
         <p class="note">Works in Korean too: “이 저장소 샌드박스에서 직접 돌려보고 검증해줘”. See <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/skill-examples.md">real conversations</a>.</p>
       </div>
       <div>
         <h3>Or run it by hand</h3>
-<pre class="code">cd sandbox-eval
+<pre class="code">git clone https://github.com/spro1/sandbox-eval.git && cd sandbox-eval
 scripts/sbx detect
 scripts/sbx validate tests/e2e_cowsay.json
 scripts/sbx run tests/e2e_cowsay.json --open</pre>

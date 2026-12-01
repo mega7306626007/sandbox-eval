@@ -37,7 +37,7 @@ Write `plan.json` in the working folder. `tests/e2e_cowsay.json` is an example; 
 - `phase: install` steps go through the allowlist proxy; `phase: run` steps have no network by default. Each phase can use `allowlist` (named hosts only) or `open` (everything); see the network mode table in `docs/plan.md`.
 - Use 3-5 demo (`run`) steps. Make the first one hard to fail, like `--help` or `--version`.
 - Put only installation in `install` steps. A demo placed there skips every later demo when it fails. If the tool needs an external API at run time, open just that host with `"run": {"mode": "allowlist", "extra_hosts": ["<host>"]}` (`--allow-run-hosts`, needs user approval). Propose `open` (`--allow-open`) only when the hosts cannot be named. Without approval, leave that feature as not verified.
-- Give every `run` step an `expect` (`exit`, `stdout_contains`, `file_exists`), `capture: "terminal"`, and a one-line `caption` for cards.
+- Give every `run` step an `expect` (`exit`, `stdout_contains`, `file_exists`), a `capture`, and a one-line `caption` for cards. Use `capture: "terminal"` for CLIs; `capture: "browser"` with a `browser` object (port, pages, optional actions) and `expect.page_contains` for web apps; `capture: "claude"` with `claude -p … --output-format stream-json --verbose` when evaluating a Claude skill (see `docs/usage.md`, section 7). `docs/plan.md` has examples of each.
 - If keys, a GPU, Docker or systemd are needed, list them in `requires`. That evaluation ends as `unverified` without running.
 - Keep `curl … | sh` installs as they are, but show the warning to the user when asking for approval.
 

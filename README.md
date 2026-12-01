@@ -64,10 +64,23 @@ summary: /Users/<you>/sandbox-eval-results/cowsay@eef317a/report.html   ← open
 
 ## 🤖 Use it as a Claude skill
 
-Link the folder into your skills directory and it works from any Claude Code session.
+Install it as a Claude Code plugin (Claude Code 2.1.275 or later):
+
+```
+/plugin install sandbox-eval --marketplace spro1/sandbox-eval
+```
+
+Or in two steps, which also works on older versions and from a shell (`claude plugin …`):
+
+```
+/plugin marketplace add spro1/sandbox-eval
+/plugin install sandbox-eval@sandbox-eval
+```
+
+For development, add your clone as a local marketplace instead; the plugin then reads your working copy directly:
 
 ```sh
-ln -s "$PWD" ~/.claude/skills/sandbox-eval
+claude plugin marketplace add "$PWD" && claude plugin install sandbox-eval@sandbox-eval
 ```
 
 Then just give Claude a repository URL.
@@ -102,7 +115,7 @@ Wherever you run it, results land in one place.
 ~/sandbox-eval-results/cowsay@eef317a/
 ├── report.html        summary page: verdict · steps · screenshots · failure output
 ├── usage.md           usage guide with only the commands that passed
-├── shots/             terminal screenshot per step (3200×2000)
+├── shots/             screenshots per step: terminal, web page or Claude session (3200×2000)
 ├── report.json        verdict and per-step results (machine-readable)
 ├── plan.json          the plan that ran
 └── logs/              steps.jsonl · proxy.log · run.json
@@ -142,7 +155,7 @@ flowchart LR
 1. Start the sandbox on an internal network with no route out, and clone the repository at the commit pinned in the plan.
 2. Run `install` steps through the allowlist proxy.
 3. Remove the proxy and run `run` steps in a pseudo-terminal. If the tool needs an external API, you can open just that host.
-4. A capture container with no network renders the recorded output and takes screenshots.
+4. A capture container renders terminal output and Claude sessions with no network at all; for web apps it joins only the sandbox's internal network, opens the pages, clicks and types as the plan says, and takes screenshots.
 5. Compute the verdict, remove every resource, and open the summary page.
 
 **Network modes**
@@ -162,7 +175,7 @@ Threat model and measured results: [Security model](docs/security.md).
 | `sbx validate plan.json` | check a plan and flag risky items |
 | `sbx run plan.json --open` | create → fetch → install → cut network → demo → capture → report → destroy → open summary |
 | `sbx report <results folder> --open` | rebuild the report from logs and open it |
-| `sbx gc` | remove leftover `sbx` containers, volumes and networks |
+| `sbx gc [--images]` | remove leftover `sbx` containers, volumes and networks (and images from older versions) |
 
 <details>
 <summary><b>All <code>sbx run</code> options</b></summary>
@@ -223,6 +236,7 @@ scripts/sbx run tests/e2e_cowsay.json                               # Node end-t
 scripts/sbx run tests/e2e_python.json                               # Python end-to-end → verified
 scripts/sbx run tests/e2e_isolation.json                            # isolation → every escape blocked, failed
 scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # run-phase allowlist → verified
+scripts/sbx run tests/e2e_web.json                                  # web UI: log in to an Express app → verified
 ```
 
 </details>
