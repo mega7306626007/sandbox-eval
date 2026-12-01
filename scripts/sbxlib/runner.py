@@ -47,6 +47,15 @@ def redact(text, secrets):
     return text
 
 
+ID_RE = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+                   r"|\b(?:msg|req|toolu|srvtoolu)_[A-Za-z0-9]{8,}")
+
+
+def scrub_ids(text):
+    """Session, message, request and tool-call ids from a model run are not evidence; keep them out of results."""
+    return ID_RE.sub("<id>", text)
+
+
 def _cut(text, n):
     return text if len(text) <= n else text[:n].rstrip() + " …"
 
@@ -324,7 +333,8 @@ def run(args):
                     transcript = claude_transcript(shown)
                 except Exception as e:  # untrusted output must never take the run down
                     transcript = [["error", f"could not read the Claude stream: {type(e).__name__}"]]
-                record(step, res, status, reasons, transcript=transcript)
+                record(step, dict(res, stdout=scrub_ids(res["stdout"]), stderr=scrub_ids(res["stderr"])),
+                       status, reasons, transcript=transcript)
                 items.append({"kind": "claude", "n": len(items) + 1, "id": step["id"], "cmd": step["run"],
                               "exit": res["exit"], "messages": transcript})
                 continue

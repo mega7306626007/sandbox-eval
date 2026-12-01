@@ -286,6 +286,13 @@ class ReviewRegressionTest(unittest.TestCase):
         self.assertIn(["tool", "Skill()"], out)
         self.assertIn(["result", "? · ? turns · ?s"], out)
 
+    def test_claude_ids_are_scrubbed(self):
+        line = '{"session_id":"36b6391b-a96f-4af2-b0f6-d0967dbbc9b1","id":"msg_01AbCdEfGhIjKl","request_id":"req_011CabcdEFGH","tool_use_id":"toolu_01XyZabcdefg"}'
+        out = runner.scrub_ids(line)
+        for leaked in ("36b6391b", "msg_01", "req_011", "toolu_01"):
+            self.assertNotIn(leaked, out)
+        self.assertEqual(out.count("<id>"), 4)
+
     def test_output_is_capped(self):
         rc, out, err = oci.run_capped([sys.executable, "-c", "import sys; sys.stdout.write('x' * 5_000_000)"], cap=1000)
         self.assertEqual(rc, 0)
