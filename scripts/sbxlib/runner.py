@@ -21,16 +21,30 @@ def _interrupt(*_):
     raise KeyboardInterrupt
 
 
-def env_keys(path):
+def env_values(path):
+    """KEY=VALUE lines of an --env-file. Values are only used to redact them from what we write to disk."""
     if not path:
-        return set()
-    keys = set()
+        return {}
+    out = {}
     with open(path, encoding="utf-8") as f:
         for ln in f:
-            k = ln.split("=", 1)[0].strip()
-            if "=" in ln and not ln.lstrip().startswith("#") and ENV_KEY_RE.fullmatch(k):
-                keys.add(k)
-    return keys
+            k, sep, v = ln.rstrip("\n").partition("=")
+            k = k.strip()
+            if sep and not ln.lstrip().startswith("#") and ENV_KEY_RE.fullmatch(k):
+                out[k] = v.strip().strip("'\"")
+    return out
+
+
+def env_keys(path):
+    return set(env_values(path))
+
+
+def redact(text, secrets):
+    """Replace secret values (8+ chars) with <redacted:NAME> before anything reaches logs, reports or screenshots."""
+    for k, v in secrets.items():
+        if len(v) >= 8:
+            text = text.replace(v, f"<redacted:{k}>")
+    return text
 
 
 def check_expect(sbx, step, res):
@@ -74,7 +88,8 @@ def capture(sbx, items, theme, out):
 def run(args):
     plan = P.load(args.plan)
     errors, warnings = P.validate(plan, ROOT)
-    keys = env_keys(args.env_file)
+    secret_values = env_values(args.env_file)
+    keys = set(secret_values)
     if args.env_file:
         warnings.append(("allow-secrets", f"inject real keys: {', '.join(sorted(keys)) or '(none)'}"))
     for e in errors:
@@ -133,6 +148,7 @@ def run(args):
 
     def record(step, res, status, reasons=()):
         res = res or {"exit": None, "stdout": "", "stderr": "", "seconds": 0}
+        res = dict(res, stdout=redact(res["stdout"], secret_values), stderr=redact(res["stderr"], secret_values))
         log.write(json.dumps({"id": step["id"], "phase": step["phase"], "cmd": step["run"], "exit": res["exit"],
                               "seconds": res["seconds"], "stdout": res["stdout"], "stderr": res["stderr"],
                               "expect": step.get("expect"), "status": status, "reasons": list(reasons),
@@ -194,7 +210,7 @@ def run(args):
             record(step, res, status, reasons)
             if step.get("capture") == "terminal":
                 items.append({"n": len(items) + 1, "id": step["id"], "cmd": step["run"], "exit": res["exit"],
-                              "output": res["stdout"] + res["stderr"]})
+                              "output": redact(res["stdout"] + res["stderr"], secret_values)})
 
         if items:
             try:

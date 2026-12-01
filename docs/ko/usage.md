@@ -279,7 +279,7 @@ scripts/sbx run plan.json --env-file /tmp/keys.env --allow-secrets
 - 실행 단계는 기본적으로 네트워크가 끊겨 있습니다. 외부 API를 불러야 하면 `"run": {"mode": "allowlist", "extra_hosts": ["api.openai.com"]}`처럼 그 도메인만 열고 `--allow-run-hosts`를 붙입니다.
 
 > [!WARNING]
-> 키가 리포트에 기록되지는 않지만, 도구가 키를 출력하면 로그와 스크린샷에 찍힐 수 있습니다. 결과를 공유하기 전에 확인하세요.
+> `--env-file`로 넣은 값 중 8자 이상인 것은 로그·리포트·스크린샷에 쓰기 전에 `<redacted:이름>`으로 바뀝니다. 도구가 키를 변형해서(인코딩, 분할, 일부만) 출력하면 잡지 못하므로, 결과를 공유하기 전에는 여전히 확인하세요.
 
 ## 6. 정리
 

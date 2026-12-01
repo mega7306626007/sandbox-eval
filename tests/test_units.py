@@ -10,7 +10,7 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
-from sbxlib import oci, plan as P, report  # noqa: E402
+from sbxlib import oci, plan as P, report, runner  # noqa: E402
 
 GOOD = P.load(os.path.join(ROOT, "tests", "e2e_cowsay.json"))
 
@@ -152,6 +152,22 @@ def make_tar(entries):
                 ti.size = len(body)
                 tf.addfile(ti, io.BytesIO(body))
     return buf.getvalue()
+
+
+class RedactTest(unittest.TestCase):
+    def test_env_values_and_redact(self):
+        with tempfile.NamedTemporaryFile("w", suffix=".env", delete=False) as f:
+            f.write("# comment\nCLAUDE_CODE_OAUTH_TOKEN=fake-token-for-tests-12345\nSHORT=abc\nQUOTED='quoted-secret-value'\nbad line\n")
+        try:
+            vals = runner.env_values(f.name)
+        finally:
+            os.unlink(f.name)
+        self.assertEqual(set(vals), {"CLAUDE_CODE_OAUTH_TOKEN", "SHORT", "QUOTED"})
+        out = runner.redact("token=fake-token-for-tests-12345 q=quoted-secret-value s=abc", vals)
+        self.assertNotIn("abcdefgh12345", out)
+        self.assertNotIn("quoted-secret-value", out)
+        self.assertIn("<redacted:CLAUDE_CODE_OAUTH_TOKEN>", out)
+        self.assertIn("s=abc", out)  # values under 8 chars are left alone to avoid mangling output
 
 
 class CopyOutTest(unittest.TestCase):

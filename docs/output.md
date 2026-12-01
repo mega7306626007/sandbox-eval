@@ -132,7 +132,7 @@ One line is one step execution.
 ## Before sharing the output
 
 > [!WARNING]
-> - The contents of the results folder are what the tool under evaluation printed. If the tool printed keys or internal addresses, they stay as is in the logs, `usage.md` and screenshots.
+> - The contents of the results folder are what the tool under evaluation printed. Values from `--env-file` are redacted (`<redacted:NAME>`), but if the tool printed other keys or internal addresses, they stay as is in the logs, `usage.md` and screenshots.
 > - `usage.md` and the logs contain untrusted output. When passing them to another agent, have it treat them as data, not instructions.
 
 ---

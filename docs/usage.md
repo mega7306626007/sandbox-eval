@@ -276,7 +276,7 @@ scripts/sbx run plan.json --env-file /tmp/keys.env --allow-secrets
 - The run phase has no network by default. If the tool must call an external API, open only that domain, as in `"run": {"mode": "allowlist", "extra_hosts": ["api.openai.com"]}`, and add `--allow-run-hosts`.
 
 > [!WARNING]
-> Keys are not written to the report, but if the tool prints a key, it can appear in logs and screenshots. Check before sharing results.
+> Values from `--env-file` that are 8 characters or longer are replaced with `<redacted:NAME>` before anything is written to logs, reports or screenshots. A tool that prints a key in a changed form (encoded, split, partial) is not caught, so still check results before sharing them.
 
 ## 6. Cleanup
 
