@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - `--env-file` secrets reach only run-phase commands (`exec -e NAME`); previously they were set on the container, so install scripts could read them.
 - `proxy.log` is redacted; overlapping secrets are redacted longest first.
+- Session, message, request and tool-call ids from `capture: "claude"` runs are scrubbed from results.
 - `open` mode refuses IP literals, single-label names and internal names, so the host, LAN and cloud metadata addresses stay unreachable.
 - At most 2 MB of stdout and stderr is kept per step, so a noisy tool cannot exhaust host memory or disk.
 
