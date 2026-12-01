@@ -21,7 +21,8 @@ Status as of v0.1. Each item links to its tracking issue.
 
 ## Later (v0.3)
 
-- [ ] Evaluate Claude skills and MCP servers, including how the sandbox calls a model — [#10](https://github.com/spro1/sandbox-eval/issues/10)
+- [x] Evaluate Claude skills with Claude Code inside the sandbox on a subscription token (`tests/e2e_claude_skill.json`)
+- [ ] MCP servers, a dedicated capture view for skill conversations, and a host-side relay so no token enters the sandbox — [#10](https://github.com/spro1/sandbox-eval/issues/10)
 - [ ] Verify gVisor (`runsc`) and Kata runtimes — [#11](https://github.com/spro1/sandbox-eval/issues/11)
 
 ## Beyond

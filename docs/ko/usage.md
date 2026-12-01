@@ -291,6 +291,40 @@ scripts/sbx gc        # sbx=1 라벨이 붙은 컨테이너·볼륨·네트워�
 
 `gc`는 이 도구가 붙인 라벨만 보고 지우므로 다른 컨테이너는 건드리지 않습니다. 이미지와 결과 폴더는 지우지 않습니다.
 
+
+## 7. Claude 스킬 평가하기
+
+Claude 스킬은 모델이 써야 동작합니다. sandbox-eval은 **샌드박스 안에 별도의 Claude Code**를 띄워 **구독**으로 동작시키고, 그 Claude에게 스킬을 쥐여 준 뒤 결과물을 확인합니다. 내가 쓰는 Claude 세션은 계획을 세우고 결과를 읽기만 하고, 평가 대상 스킬의 지시는 따르지 않습니다.
+
+동작하는 예시는 `tests/e2e_claude_skill.json`이고, 결과는 `examples/claude-skill-internal-comms@e4bb5d9`에 있습니다.
+
+1. **별도 터미널에서** 구독 토큰을 만들어 저장소 밖에 저장합니다. 대화 기록에 토큰이 남지 않게 하기 위해서입니다.
+   ```sh
+   claude setup-token
+   printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' '<토큰>' > ~/.sbx-claude.env && chmod 600 ~/.sbx-claude.env
+   ```
+2. 계획에서 설치 단계는 Claude Code 설치와 스킬 복사(`~/.claude/skills`)를 하고, 실행 단계는 `api.anthropic.com`만 엽니다. `claude -p`에는 스킬 이름을 **넣지 않은** 요청을 주고, 실제로 그 스킬을 불렀는지와 만들어진 파일로 판정합니다.
+   ```json
+   "requires": ["api-key:CLAUDE_CODE_OAUTH_TOKEN"],
+   "network": { "install": { "mode": "allowlist", "profiles": ["npm"] },
+                "run":     { "mode": "allowlist", "extra_hosts": ["api.anthropic.com"] } }
+   ```
+3. 실행합니다.
+   ```sh
+   scripts/sbx run plan.json --env-file ~/.sbx-claude.env --allow-secrets --allow-run-hosts --open
+   ```
+
+토큰을 지키는 장치:
+
+- 토큰은 그 평가의 샌드박스에만 있고, 평가가 끝나면 함께 사라집니다.
+- 실행 단계에서는 `api.anthropic.com`에만 닿으므로, 악성 스킬이 토큰을 읽어도 보낼 곳이 없습니다.
+- 토큰 값은 로그·리포트·스크린샷에서 가려집니다.
+
+비용: 샌드박스 안 Claude가 쓰는 만큼 내 구독 사용량에서 차감됩니다. 예시 평가는 모델 사용 시간이 약 10초였습니다.
+
+> [!WARNING]
+> 평소 로그인 정보(`~/.claude`, 키체인)를 샌드박스에 넣지 마세요. 내가 쓰는 Claude 세션이 평가 대상 스킬의 지시를 직접 따르게 하지도 마세요. 그 세션에는 다른 도구와 커넥터가 붙어 있어서, 신뢰할 수 없는 스킬이 그것들을 쓰도록 유도할 수 있습니다.
+
 ---
 
 <sub>[← README](../../README.ko.md) · [English](../usage.md) · **사용 가이드** · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>

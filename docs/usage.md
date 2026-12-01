@@ -288,6 +288,40 @@ scripts/sbx gc        # remove containers, volumes and networks labeled sbx=1
 
 `gc` removes only by the label this tool adds, so it does not touch other containers. It does not remove images or results folders.
 
+
+## 7. Evaluating Claude skills
+
+A Claude skill only does something when a model uses it. sandbox-eval runs **a separate Claude Code inside the sandbox** with your **subscription**, gives it the skill, and checks what it produced. Your own Claude session only plans and reads results; it never follows the evaluated skill's instructions.
+
+`tests/e2e_claude_skill.json` is a working example (result: `examples/claude-skill-internal-comms@e4bb5d9`).
+
+1. Create a subscription token **in a separate terminal** (so it never enters a chat transcript) and store it outside the repository:
+   ```sh
+   claude setup-token
+   printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' '<token>' > ~/.sbx-claude.env && chmod 600 ~/.sbx-claude.env
+   ```
+2. In the plan: install Claude Code and copy the skill into `~/.claude/skills` in `install` steps; open only `api.anthropic.com` in the run phase; call `claude -p` with a request that does **not** name the skill; check the stream for the skill call and the produced file.
+   ```json
+   "requires": ["api-key:CLAUDE_CODE_OAUTH_TOKEN"],
+   "network": { "install": { "mode": "allowlist", "profiles": ["npm"] },
+                "run":     { "mode": "allowlist", "extra_hosts": ["api.anthropic.com"] } }
+   ```
+3. Run it:
+   ```sh
+   scripts/sbx run plan.json --env-file ~/.sbx-claude.env --allow-secrets --allow-run-hosts --open
+   ```
+
+What protects the token:
+
+- It exists only in that run's sandbox and disappears with it.
+- The run phase can reach only `api.anthropic.com`, so a malicious skill that reads the token has nowhere to send it.
+- Its value is redacted from logs, reports and screenshots.
+
+What it costs: the sandboxed Claude uses your subscription's usage, the same as your own sessions. The example run took about 10 seconds of model time.
+
+> [!WARNING]
+> Never pass your normal login (`~/.claude`, the keychain) into a sandbox, and never ask your own Claude session to follow a skill under evaluation. Your session has other tools and connectors that an untrusted skill could steer.
+
 ---
 
 <sub>[← README](../README.md) · **Usage** · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md) · [Development](development.md) · [한국어](ko/usage.md)</sub>

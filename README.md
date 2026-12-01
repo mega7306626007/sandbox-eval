@@ -91,6 +91,8 @@ sequenceDiagram
 
 See [real conversations](docs/skill-examples.md), including risk questions, failure reports and private repositories. Korean requests work too.
 
+**Evaluating Claude skills themselves?** A separate Claude Code runs inside the sandbox on your subscription, uses the skill, and only `api.anthropic.com` is reachable. See [Evaluating Claude skills](docs/usage.md#7-evaluating-claude-skills) and the [example result](examples/claude-skill-internal-comms@e4bb5d9/usage.md).
+
 ## 📦 Output
 
 Wherever you run it, results land in one place.
@@ -186,7 +188,7 @@ Exit codes: `verified` 0 · `partial`/`failed` 1 · `unverified` 3 · runner err
 
 | | Doc | Contents |
 | --- | --- | --- |
-| 🧭 | [Usage guide](docs/usage.md) | setup, skill install, getting results, running by hand, retries, API keys |
+| 🧭 | [Usage guide](docs/usage.md) | setup, skill install, getting results, running by hand, retries, API keys, evaluating Claude skills |
 | 💬 | [Skill examples](docs/skill-examples.md) | four real conversations with Claude and request tips |
 | 📝 | [Writing a plan](docs/plan.md) | every `plan.json` field, network modes, Node and Python examples |
 | 📦 | [Output and verdicts](docs/output.md) | results folder, `report.html`, `report.json`, verdict rules |

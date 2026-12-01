@@ -92,7 +92,9 @@ sequenceDiagram
     C-->>U: 판정 · 단계별 결과 · 실패 원인 · 결과 폴더 경로
 ```
 
-실제 대화는 [스킬 사용 예시](docs/ko/skill-examples.md)에 있습니다. 위험 항목 질문, 실패 보고, 비공개 저장소 처리도 함께 보여 줍니다.
+실제 대화는 [스킬 사용 예시](docs/ko/skill-examples.md)에 있습니다.
+
+**Claude 스킬 자체를 평가하려면?** 샌드박스 안에서 별도의 Claude Code가 내 구독으로 그 스킬을 써 보고, 실행 중에는 `api.anthropic.com`에만 닿습니다. [Claude 스킬 평가하기](docs/ko/usage.md#7-claude-스킬-평가하기)와 [예시 결과](examples/claude-skill-internal-comms@e4bb5d9/usage.md)를 보세요. 위험 항목 질문, 실패 보고, 비공개 저장소 처리도 함께 보여 줍니다.
 
 ## 📦 결과물
 
@@ -189,7 +191,7 @@ flowchart LR
 
 | | 문서 | 내용 |
 | --- | --- | --- |
-| 🧭 | [사용 가이드](docs/ko/usage.md) | 설치, 스킬 연결, 결과 받기, 직접 실행, 재시도, API 키 |
+| 🧭 | [사용 가이드](docs/ko/usage.md) | 설치, 스킬 연결, 결과 받기, 직접 실행, 재시도, API 키, Claude 스킬 평가 |
 | 💬 | [스킬 사용 예시](docs/ko/skill-examples.md) | Claude와의 실제 대화 4가지와 요청 문구 요령 |
 | 📝 | [계획 파일 작성](docs/ko/plan.md) | `plan.json` 전체 필드, 네트워크 모드, Node·Python 예시 |
 | 📦 | [결과물과 판정](docs/ko/output.md) | 결과 폴더, `report.html`, `report.json`, 판정 규칙 |

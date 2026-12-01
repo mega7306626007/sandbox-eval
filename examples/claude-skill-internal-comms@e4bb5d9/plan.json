@@ -1,0 +1,87 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/anthropics/skills",
+    "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "license": "Apache-2.0 (per-skill LICENSE.txt)"
+  },
+  "kind": "skill",
+  "requires": [
+    "api-key:CLAUDE_CODE_OAUTH_TOKEN"
+  ],
+  "sandbox": {
+    "image": "base-node",
+    "limits": {
+      "cpus": 2,
+      "memory": "2g",
+      "timeout_total": "15m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": [
+        "npm"
+      ]
+    },
+    "run": {
+      "mode": "allowlist",
+      "extra_hosts": [
+        "api.anthropic.com"
+      ]
+    }
+  },
+  "steps": [
+    {
+      "id": "install-claude-code",
+      "phase": "install",
+      "run": "npm install -g @anthropic-ai/claude-code --no-audit --no-fund",
+      "timeout": "5m"
+    },
+    {
+      "id": "install-skill",
+      "phase": "install",
+      "run": "mkdir -p ~/.claude/skills && cp -r skills/internal-comms ~/.claude/skills/ && ls ~/.claude/skills/internal-comms"
+    },
+    {
+      "id": "claude-version",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "Claude Code runs inside the sandbox",
+      "run": "claude --version",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "Claude Code"
+      }
+    },
+    {
+      "id": "use-skill",
+      "phase": "run",
+      "capture": "terminal",
+      "timeout": "8m",
+      "caption": "Claude picks the internal-comms skill on its own and writes the update",
+      "run": "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude -p 'Write a 3P update for a team that shipped a container sandbox runner this week. Save it to update.md in the current folder.' --allowedTools 'Skill,Read,Write,Glob' --output-format stream-json --verbose > /work/claude.jsonl 2>&1; echo \"exit: $?\"; grep -o '\"skill\":\"internal-comms\"' /work/claude.jsonl | head -1; grep -o '\"is_error\":[a-z]*' /work/claude.jsonl | tail -1",
+      "expect": {
+        "stdout_contains": "\"skill\":\"internal-comms\"",
+        "file_exists": "update.md"
+      }
+    },
+    {
+      "id": "result",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "The 3P update it wrote",
+      "run": "head -30 update.md",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "Progress"
+      }
+    }
+  ],
+  "capture": {
+    "presets": [
+      "raw"
+    ],
+    "theme": "dark"
+  }
+}

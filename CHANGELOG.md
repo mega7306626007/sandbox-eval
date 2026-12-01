@@ -7,7 +7,8 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - `--env-file` values (8+ characters) are redacted as `<redacted:NAME>` in logs, reports and screenshots.
-- `tests/e2e_claude_skill.json`: evaluate a Claude skill with Claude Code running inside the sandbox on a subscription token (`claude setup-token`), with only `api.anthropic.com` reachable in the run phase.
+- `tests/e2e_claude_skill.json`: evaluate a Claude skill with Claude Code running inside the sandbox on a subscription token (`claude setup-token`), with only `api.anthropic.com` reachable in the run phase. Verified with anthropics/skills `internal-comms` (`examples/claude-skill-internal-comms@e4bb5d9`).
+- Usage guide section "Evaluating Claude skills".
 
 ## [0.1.0] - 2026-12-01
 

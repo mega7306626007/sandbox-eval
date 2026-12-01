@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>skills evaluation</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#59636e;--line:#d8dee4;--code:#f0f2f4;
+--verified:#1a7f37;--partial:#9a6700;--failed:#cf222e;--unverified:#59636e;--link:#0969da}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#9198a1;
+--line:#30363d;--code:#0d1117;--verified:#3fb950;--partial:#d29922;--failed:#f85149;--unverified:#9198a1;--link:#4493f8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
+font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.verdict{display:flex;gap:16px;align-items:center;margin:20px 0}
+.badge{font-weight:700;padding:6px 14px;border-radius:999px;color:#fff;white-space:nowrap}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0 0}
+a{color:var(--link)}td:first-child{width:28%}.st{font-weight:600;white-space:nowrap;width:9em}
+.why{font-weight:400;white-space:normal}.st-pass{color:var(--verified)}.st-fail,.st-timeout{color:var(--failed)}.st-skipped{color:var(--muted)}
+figure{margin:0 0 24px}figure img{width:100%;border-radius:10px;border:1px solid var(--line)}
+figcaption{margin:6px 0 0;color:var(--muted)}dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
+dt{color:var(--muted)}dd{margin:0;word-break:break-all}
+</style></head><body><main>
+<h1>skills</h1><div class=muted>https://github.com/anthropics/skills @ <code>e4bb5d960d87</code></div>
+<div class="card verdict"><span class=badge style="background:var(--verified)">verified</span>
+<div><strong>Verified by running it</strong><div>install passed, 3 of 3 demo steps passed</div></div></div>
+
+<h2>Steps</h2><div class=card><table><tr><th>Step</th><th>Command</th><th>Result</th><th>Seconds</th></tr>
+<tr><td><code>_fetch</code> <span class=muted>install</span><div class=muted></div></td><td><code>git clone -q https://github.com/anthropics/skills /work/src &amp;&amp; git -C /work/src checkout -q e4bb5d960d87126ff3b3a8af1a104b7db67560ba &amp;&amp; git -C /work/src rev-parse HEAD</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>1.1</td></tr><tr><td><code>install-claude-code</code> <span class=muted>install</span><div class=muted></div></td><td><code>npm install -g @anthropic-ai/claude-code --no-audit --no-fund</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>6.8</td></tr><tr><td><code>install-skill</code> <span class=muted>install</span><div class=muted></div></td><td><code>mkdir -p ~/.claude/skills &amp;&amp; cp -r skills/internal-comms ~/.claude/skills/ &amp;&amp; ls ~/.claude/skills/internal-comms</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.1</td></tr><tr><td><code>claude-version</code> <span class=muted>run</span><div class=muted>Claude Code runs inside the sandbox</div></td><td><code>claude --version</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.1</td></tr><tr><td><code>use-skill</code> <span class=muted>run</span><div class=muted>Claude picks the internal-comms skill on its own and writes the update</div></td><td><code>CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 claude -p &#x27;Write a 3P update for a team that shipped a container sandbox runner this week. Save it to update.md in the current folder.&#x27; --allowedTools &#x27;Skill,Read,Write,Glob&#x27; --output-format stream-json --verbose &gt; /work/claude.jsonl 2&gt;&amp;1; echo &quot;exit: $?&quot;; grep -o &#x27;&quot;skill&quot;:&quot;internal-comms&quot;&#x27; /work/claude.jsonl | head -1; grep -o &#x27;&quot;is_error&quot;:[a-z]*&#x27; /work/claude.jsonl | tail -1</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>9.8</td></tr><tr><td><code>result</code> <span class=muted>run</span><div class=muted>The 3P update it wrote</div></td><td><code>head -30 update.md</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.1</td></tr></table></div>
+<h2>Screenshots</h2><figure><img src='shots/01-claude-version.raw.png' alt='claude-version screenshot' loading=lazy><figcaption><code>claude-version</code> Claude Code runs inside the sandbox · pass</figcaption></figure><figure><img src='shots/02-use-skill.raw.png' alt='use-skill screenshot' loading=lazy><figcaption><code>use-skill</code> Claude picks the internal-comms skill on its own and writes the update · pass</figcaption></figure><figure><img src='shots/03-result.raw.png' alt='result screenshot' loading=lazy><figcaption><code>result</code> The 3P update it wrote · pass</figcaption></figure>
+
+<h2>Environment</h2><div class=card><dl>
+<dt>Runtime</dt><dd>podman 6.0.1 · default · rootless True</dd>
+<dt>Network</dt><dd>install <code>allowlist:npm</code> · run <code>allowlist:api.anthropic.com</code></dd>
+<dt>Attempts</dt><dd>1</dd>
+<dt>License</dt><dd>Apache-2.0 (per-skill LICENSE.txt)</dd>
+<dt>Files</dt><dd><a href=usage.md>usage.md</a> · <a href=report.json>report.json</a> · <a href=logs/steps.jsonl>logs/steps.jsonl</a></dd>
+</dl></div></main></body></html>

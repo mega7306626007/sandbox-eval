@@ -1,0 +1,89 @@
+{
+  "schema": "sandbox-eval/report/v1",
+  "source": {
+    "repo": "https://github.com/anthropics/skills",
+    "commit": "e4bb5d960d87126ff3b3a8af1a104b7db67560ba",
+    "license": "Apache-2.0 (per-skill LICENSE.txt)"
+  },
+  "environment": {
+    "backend": "podman",
+    "version": "6.0.1",
+    "runtime": "default",
+    "rootless": true,
+    "arch": "arm64",
+    "memory_mb": 1944,
+    "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
+  },
+  "verdict": "verified",
+  "summary": "install passed, 3 of 3 demo steps passed",
+  "steps": [
+    {
+      "id": "_fetch",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 1.1
+    },
+    {
+      "id": "install-claude-code",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 6.8
+    },
+    {
+      "id": "install-skill",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.1
+    },
+    {
+      "id": "claude-version",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.1,
+      "caption": "Claude Code runs inside the sandbox",
+      "shots": [
+        "shots/01-claude-version.raw.png"
+      ]
+    },
+    {
+      "id": "use-skill",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 9.8,
+      "caption": "Claude picks the internal-comms skill on its own and writes the update",
+      "shots": [
+        "shots/02-use-skill.raw.png"
+      ]
+    },
+    {
+      "id": "result",
+      "phase": "run",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.1,
+      "caption": "The 3P update it wrote",
+      "shots": [
+        "shots/03-result.raw.png"
+      ]
+    }
+  ],
+  "unverified": [],
+  "network": {
+    "install": "allowlist:npm",
+    "run": "allowlist:api.anthropic.com"
+  },
+  "attempts": 1,
+  "plan_changes": [],
+  "rejected_files": [],
+  "capture_error": null,
+  "error": null,
+  "interrupted": false,
+  "cleanup": {
+    "leftovers": []
+  }
+}
