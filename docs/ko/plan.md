@@ -83,7 +83,7 @@
 | --- | --- | --- | --- |
 | `none` | 불가 | 기본값. 어디에도 접속 못 함 | 없음 |
 | `allowlist` | 기본값. 프로필 + `extra_hosts` + 저장소 호스트 | 프로필 + `extra_hosts`만 (저장소 호스트는 자동 허용 안 함) | 설치: `extra_hosts`가 있으면 `--allow-extra-hosts` / 실행: `--allow-run-hosts` |
-| `open` | 모든 도메인 (HTTP·443 포트) | 모든 도메인 (HTTP·443 포트) | `--allow-open` |
+| `open` | 모든 공개 호스트 이름 (HTTP·443 포트). IP 직접 지정·`localhost`·내부 이름은 거부 | 같음 | `--allow-open` |
 
 어떤 모드든 샌드박스는 외부망에 직접 붙지 않고 프록시를 거칩니다. 프록시를 지원하지 않는 프로그램은 `open`에서도 접속하지 못합니다.
 
@@ -127,7 +127,7 @@
 | `file_exists` | 단계가 끝난 뒤 이 경로가 있어야 함. 상대 경로는 `/work/src` 기준 |
 | `page_contains` | `capture: browser`에서만. 페이지 하나 이상의 보이는 텍스트에 이 문자열이 있어야 함 |
 
-`stdout_contains`가 보는 범위가 단계마다 다릅니다. `run` 단계는 가상 터미널에서 돌기 때문에 표준 오류도 합쳐져 있습니다. `install` 단계는 표준 출력만 봅니다.
+`stdout_contains`가 보는 범위가 단계마다 다릅니다. `capture: "terminal"`과 `"none"`인 `run` 단계는 가상 터미널에서 돌기 때문에 표준 오류도 합쳐져 있습니다. `install` 단계와 `capture: "claude"` 단계는 표준 출력만 봅니다. `capture: "browser"` 단계의 출력은 포트 대기 결과(`listening on N`)뿐이므로, 페이지는 `page_contains`로 확인합니다. 각 스트림은 최대 2MB까지만 보관합니다.
 
 **실행 환경**
 

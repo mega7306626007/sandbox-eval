@@ -15,7 +15,19 @@ All notable changes to this project are documented here. The format follows [Kee
 - `sbx gc --images` removes images built from older versions of `images/`.
 - Usage guide section "Evaluating Claude skills".
 
+### Security
+
+- `--env-file` secrets reach only run-phase commands (`exec -e NAME`); previously they were set on the container, so install scripts could read them.
+- `proxy.log` is redacted; overlapping secrets are redacted longest first.
+- `open` mode refuses IP literals, single-label names and internal names, so the host, LAN and cloud metadata addresses stay unreachable.
+- At most 2 MB of stdout and stderr is kept per step, so a noisy tool cannot exhaust host memory or disk.
+
 ### Fixed
+
+- Plans with wrong field types are rejected by `validate` instead of crashing the run.
+- Malformed `claude` stream output no longer crashes the run.
+- Screenshots and page results from an earlier attempt no longer appear in a new report; attempt numbers no longer repeat.
+- A missing runtime still writes a consistent report; capture time scales with the number of screens.
 
 - Terminal capture folds long output by screen rows; the prompt never scrolls off.
 - Image tagging ignores caches such as `__pycache__` (previously crashed).

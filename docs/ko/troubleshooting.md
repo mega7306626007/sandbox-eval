@@ -75,6 +75,7 @@ grep -i filtered logs/proxy.log
 | --- | --- | --- |
 | `No module named 'playwright'` | 캡처 이미지가 구버전 | `images/capture/Containerfile`이 최신인지 확인. 내용이 바뀌면 자동 재빌드 |
 | Chromium 실행 오류 | 메모리 부족 | 런타임 VM 메모리를 늘림 (캡처 컨테이너 한도 2GB) |
+| `… N bytes of output dropped (limit 2097152) …` | 단계가 표준 출력이나 표준 오류에 2MB 넘게 출력함 | 정상적인 안전 한도. 명령 출력을 줄이거나, 대량 출력은 파일로 돌리고 `file_exists`로 확인 |
 | 줄 끝이 `…`로 끝남 | 화면 3행보다 긴 줄은 화면을 읽기 쉽게 잘라 냄 | 정상 동작. 전체 출력은 `logs/steps.jsonl`에 있음 |
 | `port N did not open` | 서버가 시작하지 못했거나, 다른 포트를 듣거나, 다른 인터페이스에만 바인딩함 | 단계 출력의 로그 끝부분을 확인. `browser.port`에서 `0.0.0.0`이나 `127.0.0.1`로 듣게 함 |
 | `no page contains '…'` | 문자열이 페이지의 보이는 텍스트에 없거나, 동작이 기대대로 되지 않음 | 페이지 스크린샷을 확인. 늦게 뜨는 내용은 `wait_for`를 추가 |

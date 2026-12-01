@@ -41,7 +41,7 @@ def env_keys(path):
 
 def redact(text, secrets):
     """Replace secret values (8+ chars) with <redacted:NAME> before anything reaches logs, reports or screenshots."""
-    for k, v in secrets.items():
+    for k, v in sorted(secrets.items(), key=lambda kv: -len(kv[1])):  # longest first: no partial leaks
         if len(v) >= 8:
             text = text.replace(v, f"<redacted:{k}>")
     return text
@@ -63,23 +63,30 @@ def claude_transcript(stream):
         if not isinstance(e, dict):
             continue
         t = e.get("type")
+        # the stream comes from the sandbox: never trust field types
         if t == "system" and e.get("subtype") == "init":
-            skills = ", ".join(str(x) for x in (e.get("skills") or [])[:8])
+            sk = e.get("skills")
+            skills = ", ".join(str(x) for x in sk[:8]) if isinstance(sk, list) else ""
             out.append(["info", f"model {e.get('model', '?')}" + (f" · skills: {skills}" if skills else "")])
-        elif t == "assistant":
-            for c in (e.get("message") or {}).get("content") or []:
-                if c.get("type") == "text" and str(c.get("text", "")).strip():
+        elif t in ("assistant", "user"):
+            msg = e.get("message")
+            content = msg.get("content") if isinstance(msg, dict) else None
+            for c in content if isinstance(content, list) else []:
+                if not isinstance(c, dict):
+                    continue
+                if t == "assistant" and c.get("type") == "text" and str(c.get("text", "")).strip():
                     out.append(["assistant", _cut(str(c["text"]).strip(), 600)])
-                elif c.get("type") == "tool_use":
-                    inp = c.get("input") or {}
+                elif t == "assistant" and c.get("type") == "tool_use":
+                    inp = c.get("input") if isinstance(c.get("input"), dict) else {}
                     arg = next((str(inp[k]) for k in keys if k in inp), "")
                     out.append(["tool", f"{c.get('name', '?')}({_cut(arg, 120)})"])
-        elif t == "user":
-            for c in (e.get("message") or {}).get("content") or []:
-                if isinstance(c, dict) and c.get("type") == "tool_result" and c.get("is_error"):
+                elif t == "user" and c.get("type") == "tool_result" and c.get("is_error"):
                     out.append(["error", _cut(str(c.get("content")), 300)])
         elif t == "result":
-            secs = round((e.get("duration_ms") or 0) / 1000, 1)
+            try:
+                secs = round(float(e.get("duration_ms") or 0) / 1000, 1)
+            except (TypeError, ValueError):
+                secs = "?"
             out.append(["result", f"{e.get('subtype', '?')} · {e.get('num_turns', '?')} turns · {secs}s"
                                   + (" · error" if e.get("is_error") else "")])
     return out
@@ -114,7 +121,8 @@ def capture(sbx, items, theme, out):
     data = json.dumps({"preset": "raw", "theme": theme, "items": items}, ensure_ascii=False).encode()
     r = sbx.exec("cat > /tmp/in.json", 60, container=sbx.cap, input=data)
     if r["exit"] == 0:
-        r = sbx.exec("mkdir -p /tmp/out && python3 /opt/capture/shoot.py /tmp/in.json /tmp/out", 600,
+        limit = 120 + sum(60 * len(i["pages"]) if i["kind"] == "browser" else 15 for i in items)
+        r = sbx.exec("mkdir -p /tmp/out && python3 /opt/capture/shoot.py /tmp/in.json /tmp/out", limit,
                      container=sbx.cap)
     if r["exit"] != 0:
         raise oci.SbxError("capture failed: " + (r["stderr"] or r["stdout"])[-800:])
@@ -194,7 +202,12 @@ def run(args):
             prev = json.load(f)
     with open(os.path.join(out, "plan.json"), "w", encoding="utf-8") as f:
         json.dump(plan, f, ensure_ascii=False, indent=2)
-    attempt = report.last_attempt(out) + 1
+    attempt = max(prev.get("attempt", 0), report.last_attempt(out)) + 1
+    # screenshots and page results belong to one attempt; never show the previous attempt's
+    shutil.rmtree(os.path.join(out, "shots"), ignore_errors=True)
+    stale = os.path.join(out, "logs", "browser.json")
+    if os.path.exists(stale):
+        os.remove(stale)
     meta = {"attempt": attempt, "started": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "plan_changes": prev.get("plan_changes", []) + ([{"attempt": attempt, "note": args.note}] if args.note else [])}
 
@@ -215,7 +228,12 @@ def run(args):
     lim = sb.get("limits") or {}
     backend = args.backend or sb.get("backend", "auto")
     runtime = args.runtime or sb.get("runtime", "default")
-    info = oci.select(backend)
+    try:
+        info = oci.select(backend)
+    except oci.SbxError as e:
+        meta["error"] = str(e)
+        print("runner error:", e)
+        return finish(2)
     mem_mb = P.size_mb(lim.get("memory", "4g"))
     if info["mem"]:
         mem_mb = min(mem_mb, info["mem"] // (2 << 20))  # at most half of the host (or runtime VM) memory
@@ -248,7 +266,7 @@ def run(args):
     try:
         base_tag, meta["environment"]["image_digest"] = image(sbx, sb["image"])
         sbx.proxy_image, _ = image(sbx, "proxy")
-        sbx.create(base_tag, f"{mem_mb}m", lim.get("cpus", 2), args.env_file)
+        sbx.create(base_tag, f"{mem_mb}m", lim.get("cpus", 2))  # no secrets in the container itself
         inst_mode = ((plan.get("network") or {}).get("install") or {}).get("mode", "allowlist")
         sbx.start_proxy("*" if inst_mode == "open" else P.hosts(plan, ROOT))
 
@@ -272,7 +290,7 @@ def run(args):
             record(step, res, status, reasons)
             ok = status == "pass"
 
-        proxy_log.write(sbx.stop_proxy())
+        proxy_log.write(redact(sbx.stop_proxy(), secret_values))
         run_mode = ((plan.get("network") or {}).get("run") or {}).get("mode", "none")
         if ok and run_mode == "open":
             sbx.start_proxy("*")
@@ -288,7 +306,7 @@ def run(args):
             limit = min(P.duration(step.get("timeout"), 300), left)
             cap = step.get("capture", "none")
             if cap == "browser":
-                res = sbx.exec(browser_start(step, limit), limit, workdir="/work/src")
+                res = sbx.exec(browser_start(step, limit), limit, workdir="/work/src", secrets=secret_values)
                 status, reasons = check_expect(sbx, step, res)
                 if status != "pass":
                     record(step, res, status, reasons)
@@ -298,11 +316,14 @@ def run(args):
                               "port": step["browser"]["port"], "pages": step["browser"]["pages"],
                               "contains": (step.get("expect") or {}).get("page_contains")})
                 continue
-            res = sbx.exec(step["run"], limit, tty=cap != "claude", workdir="/work/src")
+            res = sbx.exec(step["run"], limit, tty=cap != "claude", workdir="/work/src", secrets=secret_values)
             status, reasons = check_expect(sbx, step, res)
             shown = redact(res["stdout"] + res["stderr"], secret_values)
             if cap == "claude":
-                transcript = claude_transcript(shown)
+                try:
+                    transcript = claude_transcript(shown)
+                except Exception as e:  # untrusted output must never take the run down
+                    transcript = [["error", f"could not read the Claude stream: {type(e).__name__}"]]
                 record(step, res, status, reasons, transcript=transcript)
                 items.append({"kind": "claude", "n": len(items) + 1, "id": step["id"], "cmd": step["run"],
                               "exit": res["exit"], "messages": transcript})
@@ -330,7 +351,7 @@ def run(args):
         meta["error"] = str(e)
         print("runner error:", e)
     finally:
-        proxy_log.write(sbx.stop_proxy())
+        proxy_log.write(redact(sbx.stop_proxy(), secret_values))
         proxy_log.close()
         log.close()
         meta["cleanup"] = {"leftovers": sbx.destroy()}

@@ -80,7 +80,7 @@ Base images:
 | --- | --- | --- | --- |
 | `none` | Not allowed | Default. Cannot connect anywhere | None |
 | `allowlist` | Default. Profiles + `extra_hosts` + repository host | Profiles + `extra_hosts` only (repository host is not allowed automatically) | Install: `--allow-extra-hosts` if `extra_hosts` is set / Run: `--allow-run-hosts` |
-| `open` | All domains (HTTP and port 443) | All domains (HTTP and port 443) | `--allow-open` |
+| `open` | Any public host name (HTTP and port 443); IP literals, `localhost` and internal names refused | Same | `--allow-open` |
 
 In every mode the sandbox does not connect to the outside network directly; it goes through the proxy. Programs that do not support a proxy cannot connect even with `open`.
 
@@ -124,7 +124,7 @@ There must be 1-5 `run` steps. There is no limit on the number of `install` step
 | `file_exists` | This path must exist after the step ends. Relative paths are based on `/work/src` |
 | `page_contains` | Only with `capture: browser`. At least one page's visible text must contain this string |
 
-What `stdout_contains` checks differs by phase. `run` steps run in a pseudo-terminal, so standard error is merged in. `install` steps check standard output only.
+What `stdout_contains` checks depends on the step. `capture: "terminal"` and `"none"` run steps run in a pseudo-terminal, so standard error is merged in. `install` steps and `capture: "claude"` steps check standard output only. For `capture: "browser"` steps, the output is only the port wait (`listening on N`); check pages with `page_contains` instead. At most 2 MB of each stream is kept.
 
 **Execution environment**
 

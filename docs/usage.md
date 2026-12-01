@@ -288,7 +288,7 @@ scripts/sbx run plan.json --env-file /tmp/keys.env --allow-secrets
 - The run phase has no network by default. If the tool must call an external API, open only that domain, as in `"run": {"mode": "allowlist", "extra_hosts": ["api.openai.com"]}`, and add `--allow-run-hosts`.
 
 > [!WARNING]
-> Values from `--env-file` that are 8 characters or longer are replaced with `<redacted:NAME>` before anything is written to logs, reports or screenshots. A tool that prints a key in a changed form (encoded, split, partial) is not caught, so still check results before sharing them.
+> `--env-file` values reach only run-phase commands, never install steps. Values of 8 characters or longer are replaced with `<redacted:NAME>` before anything is written to logs (including `proxy.log`), reports and terminal or Claude screenshots. Not caught: a key printed in a changed form (encoded, split, partial), and keys shown on web pages in browser screenshots. Check results before sharing them.
 
 ## 6. Cleanup
 
@@ -327,7 +327,8 @@ What protects the token:
 
 - It exists only in that run's sandbox and disappears with it.
 - The run phase can reach only `api.anthropic.com`, so a malicious skill that reads the token has nowhere to send it.
-- Its value is redacted from logs, reports and screenshots.
+- It reaches only run-phase commands; install steps never see it.
+- Its value is redacted from logs, reports and terminal/Claude screenshots.
 
 What it costs: the sandboxed Claude uses your subscription's usage, the same as your own sessions. The example run took about 10 seconds of model time.
 

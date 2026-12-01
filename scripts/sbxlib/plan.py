@@ -106,6 +106,68 @@ def check_browser(step):
     return out
 
 
+def shape_errors(plan):
+    """Type checks for every field, so later checks and the runner never meet a wrong type."""
+    errs = []
+
+    def is_num(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+    def need(v, name, kinds, what):
+        if v is not None and (not isinstance(v, kinds) or isinstance(v, bool)):
+            errs.append(f"{name} must be {what}")
+            return False
+        return True
+
+    def strs(v, name):
+        if v is not None and (not isinstance(v, list) or not all(isinstance(x, str) for x in v)):
+            errs.append(f"{name} must be a list of strings")
+
+    def obj(parent, key, name):
+        v = parent.get(key) if isinstance(parent, dict) else None
+        return v if need(v, name, dict, "an object") and isinstance(v, dict) else {}
+
+    src = obj(plan, "source", "source")
+    for k in ("repo", "commit", "license"):
+        need(src.get(k), f"source.{k}", str, "a string")
+    need(plan.get("kind"), "kind", str, "a string")
+    strs(plan.get("requires"), "requires")
+    sb = obj(plan, "sandbox", "sandbox")
+    for k in ("backend", "runtime", "image"):
+        need(sb.get(k), f"sandbox.{k}", str, "a string")
+    lim = obj(sb, "limits", "sandbox.limits")
+    if lim.get("cpus") is not None and not is_num(lim["cpus"]):
+        errs.append("sandbox.limits.cpus must be a number")
+    need(lim.get("memory"), "sandbox.limits.memory", str, 'a string like "4g"')
+    need(lim.get("timeout_total"), "sandbox.limits.timeout_total", (str, int), 'a duration like "20m"')
+    net = obj(plan, "network", "network")
+    for ph in ("install", "run"):
+        p = obj(net, ph, f"network.{ph}")
+        need(p.get("mode"), f"network.{ph}.mode", str, "a string")
+        strs(p.get("profiles"), f"network.{ph}.profiles")
+        strs(p.get("extra_hosts"), f"network.{ph}.extra_hosts")
+    cap = obj(plan, "capture", "capture")
+    strs(cap.get("presets"), "capture.presets")
+    need(cap.get("theme"), "capture.theme", str, "a string")
+    steps = plan.get("steps")
+    if steps is not None and not isinstance(steps, list):
+        errs.append("steps must be a list")
+        steps = []
+    for i, s in enumerate(steps or []):
+        if not isinstance(s, dict):
+            errs.append(f"steps[{i}] must be an object")
+            continue
+        for k in ("id", "phase", "run", "capture", "caption"):
+            need(s.get(k), f"steps[{i}].{k}", str, "a string")
+        need(s.get("timeout"), f"steps[{i}].timeout", (str, int), 'a duration like "5m"')
+        need(s.get("browser"), f"steps[{i}].browser", dict, "an object")
+        exp = obj(s, "expect", f"steps[{i}].expect")
+        need(exp.get("exit"), f"steps[{i}].expect.exit", int, "an integer")
+        for k in ("stdout_contains", "file_exists", "page_contains"):
+            need(exp.get(k), f"steps[{i}].expect.{k}", str, "a string")
+    return errs
+
+
 def validate(plan, root):
     """Returns (errors, [(approval flag, warning)])."""
     errors, warnings = [], []
@@ -116,6 +178,9 @@ def validate(plan, root):
 
     if not isinstance(plan, dict):
         return ["plan is not a JSON object"], []
+    shape = shape_errors(plan)
+    if shape:
+        return shape, []
     if plan.get("schema") != SCHEMA:
         err(f"schema must be {SCHEMA}")
     src = plan.get("source") or {}

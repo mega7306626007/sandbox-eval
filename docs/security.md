@@ -11,9 +11,9 @@
 | --- | --- |
 | Install or run code reads or changes host files | No host folder is mounted. The repository is fetched only inside the container |
 | Container escape | Non-root (uid 10001), all capabilities dropped, `no-new-privileges`, read-only root, runtime socket not mounted. `--runtime runsc\|kata` if needed |
-| Credential leak | Host environment variables, SSH keys and cloud config are not passed in. Keys only via `--env-file` and `--allow-secrets` |
+| Credential leak | Host environment variables, SSH keys and cloud config are not passed in. Keys only via `--env-file` and `--allow-secrets`, and only to **run-phase commands** (`exec -e NAME`; the value travels in the runner's environment, never on a command line). Install steps and the container itself never see them. Values are redacted from step output, `proxy.log`, `usage.md`, reports and terminal/Claude screenshots |
 | Sending data out, mining, launching attacks | No network in the run phase. In the install phase, traffic only goes through the allowlist proxy |
-| Resource exhaustion | CPU, memory, 512 processes, tmpfs size, per-step and total timeouts, `/work` usage check |
+| Resource exhaustion | CPU, memory, 512 processes, tmpfs size, per-step and total timeouts, `/work` usage check, and at most 2 MB of stdout and of stderr kept per step (the rest is dropped and marked) |
 | Instructions in docs steer the agent | `SKILL.md` rules: repository text is treated as data only, and the only command run on the host is `sbx` |
 | Malicious content in output files | On extraction: regular files only, allowed extensions (`.png .gif .json .md .txt .log`), size and PNG signature checks. Symbolic links and path escapes are rejected |
 | Capture browser opens a malicious page | The browser runs in a separate, hardened container. For terminal and Claude screens it has no network and only renders recorded text (inserted with `textContent`, never as HTML). For web apps it joins only the sandbox's internal network, and each page gets a fresh browser tab |
@@ -56,7 +56,7 @@ Run phase (none)
 1. **Install phase**: the sandbox is attached only to an internal network. A proxy on the same network passes only the domains listed in the profiles. The filter is an exact `^domain$` match, and HTTPS tunnels are allowed on port 443 only.
 2. **Run phase**: the proxy container is removed. From the sandbox, even resolving the proxy name fails.
 3. **Exception `allowlist` (run phase)**: when a specific external API is needed while running, a proxy that allows only that domain is attached again. The repository host is not allowed automatically. Requires `--allow-run-hosts`, and is recorded in the report's `network.run` as `allowlist:<domain>`.
-4. **Exception `open` (both phases)**: an unfiltered proxy is attached. The sandbox is still not attached to the external network directly, so only HTTP and port 443 go out. Requires `--allow-open` and is recorded in the report.
+4. **Exception `open` (both phases)**: a proxy that allows any **public host name** is attached. It refuses IP literals, single-label names (`localhost`, other containers) and internal names (`*.internal`, `*.local`, …), so `host.containers.internal`, the LAN and `169.254.169.254` stay unreachable. The sandbox is still not attached to the external network directly, so only HTTP and port 443 go out. Requires `--allow-open` and is recorded in the report.
 
 ## Measured results
 
@@ -72,6 +72,8 @@ Confirmed on macOS (arm64), Podman 6.0.1 rootless, with `tests/e2e_isolation.jso
 | Install phase, direct connection bypassing the proxy | `Network unreachable` |
 | Run phase, direct external connection | `ENETUNREACH` |
 | Run phase `allowlist`, allowed domain | Connected (`tests/e2e_run_allowlist.json`) |
+| `open` mode: public host / IP literal / `169.254.169.254` / `host.containers.internal` / `localhost` | Reached / refused / refused / refused / refused (`tests/e2e_open_mode.json`) |
+| `--env-file` value in an install step / a run step | Empty / present, and redacted in every result file |
 | Web UI capture with `run.mode: none` | Capture container reached the app on the internal network; nothing else (`tests/e2e_web.json`) |
 | Claude Code inside the sandbox with a subscription token | Only `api.anthropic.com` reached in the run phase; token not present in results (`tests/e2e_claude_skill.json`) |
 | Run phase `allowlist`, other domain or repository host | Blocked |
@@ -92,11 +94,13 @@ scripts/sbx run tests/e2e_isolation.json --out /tmp/iso
 ## Known limits
 
 - **Shared kernel.** The default runtimes (runc, crun) share the host kernel. Escapes through kernel vulnerabilities are not prevented. On macOS there is one more layer, the runtime VM. On Linux, use `--runtime runsc` (gVisor) or `kata` if you need stronger isolation.
-- **Abuse of allowed domains in the install phase.** Data exfiltration or malicious package installs through an allowed registry (npm, etc.) are not prevented. There are no secrets in the sandbox during the install phase, so there is nothing to leak.
+- **Abuse of allowed domains in the install phase.** Data exfiltration or malicious package installs through an allowed registry (npm, etc.) are not prevented. `--env-file` values are never present during the install phase, so there is nothing of yours to leak there.
 - **The `/work` disk limit is checked afterwards.** It checks whether usage exceeded 4GB after a step ends, so a single step can fill the runtime VM's disk.
 - **Cache.** Package metadata fetched in the install phase is also served from cache in the run phase. The run phase demo did run without network, but that does not mean it "fetched anything fresh".
 - **Run phase network and key injection.** If you turn on `open` or `allowlist` together with key injection, the tool can send the key to the allowed destinations. With `allowlist`, it can only go to those domains. Use only dedicated keys with limits.
 - **Docker and nerdctl are not measured.** They use the same options, but the results in the table above were confirmed on Podman only.
+- **`open` mode and DNS.** The open-mode filter works on host names. A public name that resolves to a private address (for example `10.0.0.1.nip.io`) is not caught. Use `allowlist` whenever the hosts can be named.
+- **Web UI screenshots are not redacted.** Only text output is redacted. If a web app shows a key on a page, it appears in `shots/*.pN.raw.png`.
 
 ## Human checkpoints
 

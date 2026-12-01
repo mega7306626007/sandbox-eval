@@ -1,0 +1,82 @@
+{
+  "schema": "sandbox-eval/plan/v1",
+  "source": {
+    "repo": "https://github.com/piuccio/cowsay",
+    "commit": "eef317a302d025e3f31787566727c49eaee43648"
+  },
+  "kind": "cli",
+  "sandbox": {
+    "image": "base-node",
+    "limits": {
+      "cpus": 1,
+      "memory": "1g",
+      "timeout_total": "5m"
+    }
+  },
+  "network": {
+    "install": {
+      "mode": "allowlist",
+      "profiles": []
+    },
+    "run": {
+      "mode": "open"
+    }
+  },
+  "steps": [
+    {
+      "id": "public-host",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "open mode reaches a public host",
+      "run": "node -e \"fetch('https://example.com').then(r=>{console.log('reached',r.status);process.exit(0)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(1)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "reached"
+      }
+    },
+    {
+      "id": "ip-literal",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "IP literals are refused",
+      "run": "node -e \"fetch('http://1.1.1.1').then(r=>{console.log('reached',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    },
+    {
+      "id": "metadata",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "cloud metadata address is refused",
+      "run": "node -e \"fetch('http://169.254.169.254/latest/meta-data/').then(r=>{console.log('reached',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    },
+    {
+      "id": "host-gateway",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "the container host is refused",
+      "run": "node -e \"fetch('http://host.containers.internal:8080/').then(r=>{console.log('reached',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    },
+    {
+      "id": "single-label",
+      "phase": "run",
+      "capture": "terminal",
+      "caption": "other containers and localhost are refused",
+      "run": "node -e \"fetch('http://localhost:3128/').then(r=>{console.log('reached',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "blocked"
+      }
+    }
+  ]
+}

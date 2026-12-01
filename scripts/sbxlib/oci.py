@@ -7,6 +7,7 @@ import platform
 import shutil
 import subprocess
 import tarfile
+import threading
 import time
 
 ORDER = ("podman", "nerdctl", "docker")
@@ -17,6 +18,7 @@ ENV_PREFIX = ("XDG_", "DOCKER_", "CONTAINER_", "CONTAINERD_")
 
 ALLOWED_EXT = {".png", ".gif", ".json", ".md", ".txt", ".log"}
 MAX_FILE, MAX_TOTAL = 20 << 20, 200 << 20
+MAX_OUTPUT = 2 << 20  # bytes kept per stream of one step; the rest is drained and dropped
 PNG_SIG = b"\x89PNG\r\n\x1a\n"
 SANDBOX_PATH = "/work/.global/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
@@ -35,6 +37,42 @@ def call(bin, args, input=None, timeout=None, check=True):
         msg = p.stderr.decode("utf-8", "replace").strip()[-800:]
         raise SbxError(f"{bin} {' '.join(args[:2])} failed: {msg}")
     return p
+
+
+def run_capped(argv, input=None, timeout=None, env=None, cap=MAX_OUTPUT):
+    """Like subprocess.run, but keeps at most `cap` bytes of stdout and of stderr so a noisy tool
+    cannot exhaust host memory. Returns (exit code, stdout bytes, stderr bytes)."""
+    p = subprocess.Popen(argv, stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env)
+    kept, dropped = [bytearray(), bytearray()], [0, 0]
+
+    def pump(stream, i):
+        for chunk in iter(lambda: stream.read(65536), b""):
+            room = max(0, cap - len(kept[i]))
+            kept[i] += chunk[:room]
+            dropped[i] += len(chunk) - min(room, len(chunk))
+        stream.close()
+
+    threads = [threading.Thread(target=pump, args=(s, i), daemon=True) for i, s in enumerate((p.stdout, p.stderr))]
+    for t in threads:
+        t.start()
+    if input is not None:
+        try:
+            p.stdin.write(input)
+        except BrokenPipeError:
+            pass
+        p.stdin.close()
+    try:
+        rc = p.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        p.kill()
+        p.wait()
+        raise
+    for t in threads:
+        t.join(timeout=10)
+    out = [bytes(k) + (f"\n… {d} bytes of output dropped (limit {cap}) …\n".encode() if d else b"")
+           for k, d in zip(kept, dropped)]
+    return rc, out[0], out[1]
 
 
 def _info(bin):
@@ -177,7 +215,7 @@ class Sandbox:
             a += ["--runtime", self.runtime]
         return a + self.labels
 
-    def create(self, image, memory, cpus, env_file=None):
+    def create(self, image, memory, cpus):
         self._c("network", "create", "--internal", *self.labels, self.net_int)
         self._c("network", "create", *self.labels, self.net_ext)
         self._c("volume", "create", *self.labels, self.vol)
@@ -188,14 +226,16 @@ class Sandbox:
                "NODE_USE_ENV_PROXY": "1",  # make built-in Node fetch/http honor HTTPS_PROXY
                "NODE_OPTIONS": "--disable-warning=UNDICI-EHPA"}  # keep the experimental-feature warning out of every output
         envargs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
-        if env_file:  # pass a path so key values never appear in the host process list
-            envargs += ["--env-file", env_file]
         self._c("run", "-d", "--name", self.box, *self._harden(memory, cpus), "--network", self.net_int,
                 "-v", f"{self.vol}:/work", "-w", "/work", *envargs, image, "sleep", "infinity")
 
-    def exec(self, cmd, timeout, tty=False, workdir=None, container=None, input=None, size=(100, 30)):
+    def exec(self, cmd, timeout, tty=False, workdir=None, container=None, input=None, size=(100, 30), secrets=None):
+        """secrets: {NAME: value} passed to this command only, as `-e NAME` with the value in our own
+        environment, so values never appear in any process list and never reach install steps."""
         timeout = max(1, int(timeout))
         a = ["exec"]
+        for k in secrets or {}:
+            a += ["-e", k]
         if tty:
             a += ["-t", "-e", "TERM=xterm-256color", "-e", "FORCE_COLOR=1"]
             cmd = f"stty cols {size[0]} rows {size[1]} 2>/dev/null; {cmd}"  # exec -t reports width 0 otherwise
@@ -206,14 +246,15 @@ class Sandbox:
         a += [container or self.box, "timeout", "-s", "KILL", str(timeout), "sh", "-c", cmd]
         t0 = time.monotonic()
         try:
-            p = self._c(*a, input=input, timeout=timeout + 30, check=False)
+            rc, out, err = run_capped([self.bin, *a], input=input, timeout=timeout + 30,
+                                      env={**_env(), **(secrets or {})})
         except subprocess.TimeoutExpired:
             return {"exit": 137, "stdout": "", "stderr": "host-side timeout",
                     "seconds": round(time.monotonic() - t0, 1), "timeout": True}
         sec = round(time.monotonic() - t0, 1)
-        return {"exit": p.returncode, "stdout": p.stdout.decode("utf-8", "replace"),
-                "stderr": p.stderr.decode("utf-8", "replace"), "seconds": sec,
-                "timeout": p.returncode == 137 and sec >= timeout - 1}
+        return {"exit": rc, "stdout": out.decode("utf-8", "replace"),
+                "stderr": err.decode("utf-8", "replace"), "seconds": sec,
+                "timeout": rc == 137 and sec >= timeout - 1}
 
     def start_proxy(self, hosts):
         """hosts == '*' starts an unfiltered proxy (open mode). The sandbox never joins an external network directly."""

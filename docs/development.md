@@ -26,6 +26,7 @@ tests/
   e2e_isolation.json        Isolation test plan (expected verdict failed)
   e2e_run_allowlist.json    Run phase allowlist test (expected verdict verified, --allow-run-hosts)
   e2e_web.json              Web UI capture: log in to an Express example (expected verdict verified)
+  e2e_open_mode.json        open mode reaches public hosts only (expected verdict verified, --allow-open)
   e2e_claude_skill.json     Claude skill via Claude Code in the sandbox (needs a subscription token)
 examples/                   Real evaluation result folders
 docs/skill-examples.md      Skill conversation examples

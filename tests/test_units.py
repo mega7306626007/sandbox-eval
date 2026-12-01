@@ -258,6 +258,41 @@ class BrowserPlanTest(unittest.TestCase):
         self.assertEqual(runner.check_pages(st, {"web": good["web"][:1]})[0], "fail")
 
 
+class ReviewRegressionTest(unittest.TestCase):
+    """Bugs found in review; each must stay fixed."""
+
+    def test_wrong_types_are_errors_not_crashes(self):
+        cases = [lambda p: p["steps"][1].update(expect={"stdout_contains": 42}),
+                 lambda p: p["steps"][1].update(expect={"file_exists": 7}),
+                 lambda p: p["steps"][1].update(expect={"exit": True}),
+                 lambda p: p["steps"][1].update(caption=5),
+                 lambda p: p.update(network=[1]), lambda p: p.update(source="x"),
+                 lambda p: p.update(kind=[1]), lambda p: p.update(steps={}),
+                 lambda p: p["sandbox"]["limits"].update(cpus=True)]
+        for change in cases:
+            p = copy.deepcopy(GOOD)
+            change(p)
+            self.assertTrue(flags(p)[0])
+
+    def test_overlapping_secrets_leave_no_tail(self):
+        out = runner.redact("tok=abcdefgh12345678", {"A": "abcdefgh", "B": "abcdefgh12345678"})
+        self.assertNotIn("12345678", out)
+
+    def test_hostile_claude_stream_does_not_crash(self):
+        lines = ['{"type":"assistant","message":{"content":["x"]}}', '{"type":"assistant","message":"hi"}',
+                 '{"type":"result","duration_ms":"abc"}', '{"type":"system","subtype":"init","skills":5}',
+                 '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":"skill"}]}}']
+        out = runner.claude_transcript("\n".join(lines))
+        self.assertIn(["tool", "Skill()"], out)
+        self.assertIn(["result", "? · ? turns · ?s"], out)
+
+    def test_output_is_capped(self):
+        rc, out, err = oci.run_capped([sys.executable, "-c", "import sys; sys.stdout.write('x' * 5_000_000)"], cap=1000)
+        self.assertEqual(rc, 0)
+        self.assertLess(len(out), 1200)
+        self.assertIn(b"bytes of output dropped", out)
+
+
 class CopyOutTest(unittest.TestCase):
     def test_rejects(self):
         png = oci.PNG_SIG + b"data"

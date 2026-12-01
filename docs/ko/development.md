@@ -27,6 +27,7 @@ tests/
   e2e_isolation.json        격리 시험 계획 (기대 판정 failed)
   e2e_run_allowlist.json    실행 단계 허용 목록 시험 (기대 판정 verified, --allow-run-hosts)
   e2e_web.json              웹 UI 캡처: Express 예제에 로그인 (기대 판정 verified)
+  e2e_open_mode.json        open 모드는 공개 호스트에만 닿음 (기대 판정 verified, --allow-open)
   e2e_claude_skill.json     샌드박스 안 Claude Code로 Claude 스킬 실행 (구독 토큰 필요)
 examples/                   실제 평가 결과 폴더
 docs/skill-examples.md      스킬 대화 예시

@@ -72,6 +72,7 @@ A failed capture does not change the verdict. Look at `capture_error` in `report
 | --- | --- | --- |
 | `No module named 'playwright'` | The capture image is outdated | Check that `images/capture/Containerfile` is current. It is rebuilt automatically when its content changes |
 | Chromium launch error | Out of memory | Raise the runtime VM memory (capture container limit is 2GB) |
+| `… N bytes of output dropped (limit 2097152) …` | The step printed more than 2 MB to stdout or stderr | Expected safety limit. Make the command quieter, or redirect bulk output to a file and check it with `file_exists` |
 | A line ends with `…` | Lines longer than 3 screen rows are clipped so the screen stays readable | Expected. The full output is in `logs/steps.jsonl` |
 | `port N did not open` | The server failed to start, listens on another port, or binds only a different interface | Check the log tail in the step output; make it listen on `0.0.0.0` or `127.0.0.1` at `browser.port` |
 | `no page contains '…'` | The text is not in the page's visible text, or an action did not do what was expected | Look at the page screenshots; add `wait_for` for content that loads later |
