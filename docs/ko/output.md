@@ -12,6 +12,7 @@
 ```
 ~/sandbox-eval-results/cowsay@eef317a/
   report.html          요약 페이지 (브라우저로 열기)
+  logs/browser.json    브라우저 단계의 페이지별 결과 (status, error, page_contains)
   plan.json            실행한 계획 (마지막 시도)
   report.json          판정과 단계별 결과
   usage.md             사람이 읽는 사용법
@@ -119,6 +120,15 @@
 | 실패한 단계 | 마지막 줄에 빨간색 `✗ exit N`. 오류 화면도 판정의 증거로 남김 |
 
 출력은 실제 실행 때 가상 터미널에서 기록한 것을 그대로 다시 그립니다. 색상 코드도 보존됩니다.
+
+
+## 스크린샷 종류
+
+| 단계 capture | 파일 이름 | 내용 |
+| --- | --- | --- |
+| `terminal` | `NN-<id>.raw.png` | 터미널 출력. 길면 화면 행 단위로 접음 |
+| `claude` | `NN-<id>.raw.png` | Claude 세션: 불러온 스킬, 도구 호출, 응답, 결과 |
+| `browser` | `NN-<id>.pK.raw.png` | 단계의 K번째 페이지, 동작을 마친 뒤 |
 
 ## `logs/steps.jsonl`
 

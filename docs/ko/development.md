@@ -26,6 +26,8 @@ tests/
   e2e_python.json           Python(base-python) 종단 시험 (기대 판정 verified)
   e2e_isolation.json        격리 시험 계획 (기대 판정 failed)
   e2e_run_allowlist.json    실행 단계 허용 목록 시험 (기대 판정 verified, --allow-run-hosts)
+  e2e_web.json              웹 UI 캡처: Express 예제에 로그인 (기대 판정 verified)
+  e2e_claude_skill.json     샌드박스 안 Claude Code로 Claude 스킬 실행 (구독 토큰 필요)
 examples/                   실제 평가 결과 폴더
 docs/skill-examples.md      스킬 대화 예시
 SKILL.md                    Claude 스킬 절차
@@ -78,6 +80,9 @@ scripts/sbx run tests/e2e_run_allowlist.json --out /tmp/runallow --allow-run-hos
 
 # 런타임별 비교
 scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e-docker --backend docker
+
+# 웹 UI 캡처: verified, 로그인 전후 로그인 페이지 스크린샷
+scripts/sbx run tests/e2e_web.json --out /tmp/web
 ```
 
 단위 시험이 다루는 것:
@@ -157,13 +162,29 @@ Docker·nerdctl에서 옵션 차이가 나오면 `oci.py`에서 `self.bin`으로
 - 프록시 생성 시 `--network`를 두 번 쓰는 것: Docker 25 이상, nerdctl, Podman에서 지원하는 것으로 알려져 있으나 Podman에서만 확인했습니다.
 - `info --format json`의 필드 이름: `_info()`가 Podman(`host`)과 Docker 계열(`ServerVersion`)을 나눠 읽습니다.
 
+## 플러그인 패키징
+
+저장소 루트는 스킬이면서 Claude Code 플러그인입니다.
+
+- `.claude-plugin/plugin.json`은 `"skills": ["./"]`로 플러그인을 선언합니다. 그래서 루트의 `SKILL.md`가 플러그인의 스킬이 되고, `scripts/`, `images/`, `profiles/`가 그 옆에 있습니다.
+- `.claude-plugin/marketplace.json`은 그 플러그인을 목록에 올립니다. 그래서 `/plugin marketplace add spro1/sandbox-eval`이 됩니다.
+- `.claude-plugin/icon.png`는 목록 아이콘입니다(1024×1024).
+
+릴리스 전에 두 매니페스트를 검사합니다.
+
+```sh
+claude plugin validate .
+claude plugin validate .claude-plugin/marketplace.json
+```
+
+`version`은 두 매니페스트와 `CHANGELOG.md`에서 함께 올립니다.
+
 ## 알려진 단축 구현
 
 `grep -rn "shortcut:" scripts images`로 목록을 볼 수 있습니다.
 
 | 위치 | 한계 | 고칠 시점 |
 | --- | --- | --- |
-| `images/capture/shoot.py` | 줄을 접은 뒤에도 긴 줄이 많으면 30행을 넘겨 위쪽이 밀려 사라짐 | 스크린샷에서 자주 보이면 행 단위로 접기 |
 | `runner.py` `WORK_LIMIT_MB` | `/work` 한도는 단계가 끝난 뒤 검사 | 런타임이 볼륨 크기 제한을 지원하는지 확인 후 |
 
 ---

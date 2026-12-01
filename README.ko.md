@@ -67,10 +67,23 @@ summary: /Users/<나>/sandbox-eval-results/cowsay@eef317a/report.html   ← 브�
 
 ## 🤖 Claude 스킬로 쓰기
 
-스킬 폴더에 연결하면 Claude Code 어디서든 쓸 수 있습니다.
+Claude Code 플러그인으로 설치합니다(Claude Code 2.1.275 이상).
+
+```
+/plugin install sandbox-eval --marketplace spro1/sandbox-eval
+```
+
+두 단계로 나눠 설치할 수도 있습니다. 이전 버전과 셸(`claude plugin …`)에서도 됩니다.
+
+```
+/plugin marketplace add spro1/sandbox-eval
+/plugin install sandbox-eval@sandbox-eval
+```
+
+개발할 때는 내 클론을 로컬 마켓플레이스로 추가합니다. 그러면 플러그인이 작업 사본을 바로 읽습니다.
 
 ```sh
-ln -s "$PWD" ~/.claude/skills/sandbox-eval
+claude plugin marketplace add "$PWD" && claude plugin install sandbox-eval@sandbox-eval
 ```
 
 그다음 저장소 주소만 주면 됩니다.
@@ -105,7 +118,7 @@ sequenceDiagram
 ~/sandbox-eval-results/cowsay@eef317a/
 ├── report.html        요약 페이지: 판정 · 단계 표 · 스크린샷 · 실패 출력
 ├── usage.md           실제로 통과한 명령만 담은 사용법
-├── shots/             단계별 터미널 스크린샷 (3200×2000)
+├── shots/             단계별 스크린샷: 터미널, 웹 페이지 또는 Claude 세션 (3200×2000)
 ├── report.json        판정과 단계별 결과 (기계가 읽는 본체)
 ├── plan.json          실행한 계획
 └── logs/              steps.jsonl · proxy.log · run.json
@@ -145,7 +158,7 @@ flowchart LR
 1. 샌드박스를 외부로 나가는 길이 없는 내부 네트워크에 띄우고, 저장소를 계획의 커밋으로 고정해 받습니다.
 2. `install` 단계는 허용 목록 프록시를 거쳐 실행합니다.
 3. 프록시를 떼고 `run` 단계를 가상 터미널에서 실행합니다. 실행 중 외부 API가 필요하면 그 도메인만 열 수 있습니다.
-4. 네트워크 없는 캡처 컨테이너가 기록된 출력을 그려 스크린샷을 찍습니다.
+4. 캡처 컨테이너가 터미널 출력과 Claude 세션은 네트워크 없이 그립니다. 웹 앱은 샌드박스 내부 네트워크에만 붙어 페이지를 열고, 계획대로 클릭·입력한 뒤 스크린샷을 찍습니다.
 5. 판정을 계산하고 모든 자원을 지운 뒤, 요약 페이지를 엽니다.
 
 **네트워크 모드**
@@ -165,7 +178,7 @@ flowchart LR
 | `sbx validate plan.json` | 계획 검사, 위험 항목 경고 |
 | `sbx run plan.json --open` | 생성 → 받기 → 설치 → 차단 → 시연 → 캡처 → 리포트 → 삭제 → 요약 페이지 열기 |
 | `sbx report <결과 폴더> --open` | 로그로 리포트를 다시 만들어 열기 |
-| `sbx gc` | 남은 `sbx` 컨테이너·볼륨·네트워크 정리 |
+| `sbx gc [--images]` | 남은 `sbx` 컨테이너·볼륨·네트워크 정리 (이전 버전 이미지도) |
 
 <details>
 <summary><b><code>sbx run</code> 옵션 전체</b></summary>
@@ -227,6 +240,7 @@ scripts/sbx run tests/e2e_cowsay.json                               # Node 종�
 scripts/sbx run tests/e2e_python.json                               # Python 종단 → verified
 scripts/sbx run tests/e2e_isolation.json                            # 격리 → 시연 4단계 모두 차단, failed
 scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # 실행 단계 허용 목록 → verified
+scripts/sbx run tests/e2e_web.json                                  # 웹 UI: Express 앱에 로그인 → verified
 ```
 
 </details>

@@ -19,7 +19,7 @@
 | 자원 고갈 | CPU, 메모리, 프로세스 512개, tmpfs 크기, 단계별·전체 제한 시간, `/work` 사용량 검사 |
 | 문서 속 지시문이 에이전트를 조종 | `SKILL.md` 규칙: 저장소 글은 데이터로만 취급, 호스트에서 실행하는 명령은 `sbx`뿐 |
 | 결과물 파일에 악성 내용 | 꺼낼 때 일반 파일·허용 확장자(`.png .gif .json .md .txt .log`)·크기·PNG 시그니처 검사. 심볼릭 링크와 경로 이탈 거부 |
-| 캡처 브라우저가 악성 페이지를 엶 | 브라우저는 네트워크 없는 별도 컨테이너에서 실행. 기록된 텍스트만 그림 |
+| 캡처 브라우저가 악성 페이지를 엶 | 브라우저는 보안 설정을 강화한 별도 컨테이너에서 실행. 터미널과 Claude 화면은 네트워크 없이 기록된 텍스트만 그림(HTML이 아니라 `textContent`로 넣음). 웹 앱은 샌드박스 내부 네트워크에만 붙고, 페이지마다 새 브라우저 탭을 씀 |
 | 화면에 개인 정보가 찍힘 | 사용자·호스트 이름을 `sbx@sandbox`로, 경로를 `/work`로 고정 |
 
 ## 컨테이너 옵션
@@ -75,6 +75,8 @@ macOS(arm64), Podman 6.0.1 루트리스에서 `tests/e2e_isolation.json`과 수�
 | 설치 단계, 프록시를 거치지 않는 직접 접속 | `Network unreachable` |
 | 실행 단계, 외부 직접 접속 | `ENETUNREACH` |
 | 실행 단계 `allowlist`, 허용 도메인 | 접속됨 (`tests/e2e_run_allowlist.json`) |
+| `run.mode: none`에서 웹 UI 캡처 | 캡처 컨테이너가 내부 네트워크로 앱에 접속됨. 그 밖에는 닿지 않음 (`tests/e2e_web.json`) |
+| 구독 토큰으로 샌드박스 안에서 Claude Code 실행 | 실행 단계에서 `api.anthropic.com`에만 접속됨. 결과물에 토큰이 없음 (`tests/e2e_claude_skill.json`) |
 | 실행 단계 `allowlist`, 다른 도메인·저장소 호스트 | 차단 |
 | 실행 단계 `allowlist`, 프록시 우회 직접 접속 | `ENETUNREACH` |
 | 설치 단계 `open`, 임의 도메인 | 접속됨, 이어지는 실행 단계는 차단 |

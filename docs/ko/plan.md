@@ -112,7 +112,8 @@
 | `run` | 예 | 셸 명령 | `sh -c`로 `/work/src`에서 실행 |
 | `timeout` | 아니요 | `30s`, `5m` | 기본 5분. 넘으면 강제 종료되고 `timeout` |
 | `expect` | 아니요 | 아래 표 | 없으면 종료 코드 0만 확인 |
-| `capture` | 아니요 | `terminal` `none` | 기본 `none`. `run` 단계에만 의미가 있음 |
+| `capture` | 아니요 | `terminal` `claude` `browser` `none` | 기본 `none`. `run` 단계에만 의미가 있음. [캡처 종류](#캡처-종류) 참고 |
+| `browser` | `capture: browser`일 때 | 객체 | 포트와 열 페이지. 아래 참고 |
 | `caption` | 아니요 | 한 줄 | `usage.md` 제목과 카드뉴스 스텝 설명으로 쓰임 |
 
 `run` 단계는 1~5개여야 합니다. `install` 단계 개수는 제한이 없습니다.
@@ -124,6 +125,7 @@
 | `exit` | 종료 코드가 이 값과 같아야 함 (기본 0). 실패를 시연하려면 `1` 등으로 지정 |
 | `stdout_contains` | 색상 코드를 지운 출력에 이 문자열이 있어야 함 |
 | `file_exists` | 단계가 끝난 뒤 이 경로가 있어야 함. 상대 경로는 `/work/src` 기준 |
+| `page_contains` | `capture: browser`에서만. 페이지 하나 이상의 보이는 텍스트에 이 문자열이 있어야 함 |
 
 `stdout_contains`가 보는 범위가 단계마다 다릅니다. `run` 단계는 가상 터미널에서 돌기 때문에 표준 오류도 합쳐져 있습니다. `install` 단계는 표준 출력만 봅니다.
 
@@ -137,6 +139,39 @@
 | 터미널 (`run` 단계) | 100열 × 30행, `TERM=xterm-256color`, `FORCE_COLOR=1` |
 | 프록시 변수 | `HTTP(S)_PROXY`·`http(s)_proxy`, `NODE_USE_ENV_PROXY=1`(Node 내장 `fetch`·`http`도 프록시를 따름). 프록시가 없는 단계에서는 이름 조회부터 실패 |
 | 단계 사이에 유지되는 것 | 위 세 위치의 파일 전부 (같은 컨테이너에서 이어서 실행) |
+
+### 캡처 종류
+
+| `capture` | 단계가 하는 일 | 스크린샷 |
+| --- | --- | --- |
+| `terminal` | 100×30 가상 터미널에서 명령 실행 | 터미널 출력. 긴 출력은 화면 행 단위로 접고, 프롬프트와 종료 줄은 항상 남김 |
+| `claude` | `claude -p … --output-format stream-json --verbose` 실행 | Claude 세션: 모델과 불러온 스킬, 도구 호출, 응답, 오류, 결과. `usage.md`에도 같은 요약이 들어감 |
+| `browser` | 명령을 **백그라운드로** 시작하고 `browser.port`가 연결을 받을 때까지 기다림 | 페이지마다 한 장. 샌드박스 내부 네트워크에 붙은 캡처 컨테이너의 브라우저가 찍음 |
+| `none` | 명령 실행 | 없음 |
+
+**`browser`**
+
+```json
+{ "id": "auth-example", "phase": "run", "run": "node examples/auth/index.js", "capture": "browser",
+  "browser": {
+    "port": 3000,
+    "pages": [
+      { "path": "/login", "wait_for": "form" },
+      { "path": "/login", "wait_for": "form",
+        "actions": [ { "fill": ["#username", "tj"] }, { "fill": ["#password", "foobar"] }, { "click": "input[type=submit]" } ] }
+    ]
+  },
+  "expect": { "page_contains": "Authenticated as tj" } }
+```
+
+| 필드 | 값 |
+| --- | --- |
+| `port` | 샌드박스 안에서 서버가 듣는 포트 (1-65535). 단계 제한 시간 안에(최대 120초) 포트가 열리면 첫 검사를 통과 |
+| `pages[]` | 페이지 1~5개. 각 페이지는 `path`에서 새로 열림 (`/`로 시작해야 함) |
+| `pages[].wait_for` | 선택. 기다릴 CSS 선택자 (10초) |
+| `pages[].actions` | 선택. 순서대로 `{"click": sel}`, `{"fill": [sel, text]}`, `{"press": [sel, key]}` |
+
+포트가 열리고, 모든 페이지가 HTTP 상태 400 미만으로 열리고, `page_contains`(지정했다면)가 페이지 하나 이상에 있으면 통과입니다. 페이지별 결과는 `logs/browser.json`에 있습니다. 서버는 샌드박스를 지울 때까지 계속 돕니다. 실행 단계 네트워크 규칙은 그대로 적용됩니다. `run.mode: none`이면 앱은 샌드박스 밖 어디에도 닿지 못합니다.
 
 ### `capture`
 

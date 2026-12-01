@@ -52,22 +52,34 @@ scripts/sbx run tests/e2e_cowsay.json
 | `sbx-base-node` | 약 350MB | Node 22 + git |
 | `sbx-base-python` | 약 150MB | Python 3.12 + git |
 | `sbx-proxy` | 약 10MB | tinyproxy 허용 목록 프록시 |
-| `sbx-capture` | 약 2.5GB | Playwright + Chromium + 한글 글꼴 |
+| `sbx-capture` | 약 2.6GB | Playwright + Chromium + CJK 글꼴 |
 
-이미지 태그는 `images/<이름>/` 폴더 내용의 해시입니다. 폴더 안 파일을 고치면 다음 실행 때 다시 빌드됩니다. 오래된 태그는 자동으로 지우지 않으니 가끔 `podman image prune`으로 정리하세요.
+이미지 태그는 `images/<이름>/` 폴더 내용의 해시입니다. 폴더 안 파일을 고치면 다음 실행 때 다시 빌드됩니다. 오래된 태그는 자동으로 지우지 않습니다. `scripts/sbx gc --images`로 지울 수 있습니다(태그가 더 이상 맞지 않는 `sbx-` 이미지만).
 
 ## 2. Claude 스킬로 쓰기
 
 ### 2.1 스킬 연결
 
-```sh
-git clone https://github.com/<계정>/sandbox-eval.git
-cd sandbox-eval
-mkdir -p ~/.claude/skills
-ln -s "$PWD" ~/.claude/skills/sandbox-eval
+Claude Code 플러그인으로 설치합니다(Claude Code 2.1.275 이상).
+
+```
+/plugin install sandbox-eval --marketplace spro1/sandbox-eval
 ```
 
-특정 프로젝트에서만 쓰려면 그 프로젝트의 `.claude/skills/sandbox-eval`에 연결합니다. Claude Code를 다시 열면 `sandbox-eval` 스킬이 목록에 보입니다.
+두 단계로 나눠 설치할 수도 있습니다. 이전 버전과 셸(`claude plugin …`)에서도 됩니다.
+
+```
+/plugin marketplace add spro1/sandbox-eval
+/plugin install sandbox-eval@sandbox-eval
+```
+
+개발할 때는 내 클론을 로컬 마켓플레이스로 추가합니다. 그러면 플러그인이 작업 사본을 바로 읽습니다.
+
+```sh
+claude plugin marketplace add "$PWD" && claude plugin install sandbox-eval@sandbox-eval
+```
+
+`claude plugin list`로 확인합니다. 새 Claude Code 세션부터 `sandbox-eval` 스킬이 보입니다.
 
 ### 2.2 요청하기
 
@@ -303,7 +315,7 @@ Claude 스킬은 모델이 써야 동작합니다. sandbox-eval은 **샌드박�
    claude setup-token
    printf 'CLAUDE_CODE_OAUTH_TOKEN=%s\n' '<토큰>' > ~/.sbx-claude.env && chmod 600 ~/.sbx-claude.env
    ```
-2. 계획에서 설치 단계는 Claude Code 설치와 스킬 복사(`~/.claude/skills`)를 하고, 실행 단계는 `api.anthropic.com`만 엽니다. `claude -p`에는 스킬 이름을 **넣지 않은** 요청을 주고, 실제로 그 스킬을 불렀는지와 만들어진 파일로 판정합니다.
+2. 계획에서 설치 단계는 Claude Code 설치와 스킬 복사(`~/.claude/skills`)를 하고, 실행 단계는 `api.anthropic.com`만 엽니다. `claude -p … --output-format stream-json --verbose`에 스킬 이름을 **넣지 않은** 요청을 주고 `capture: "claude"`로 둡니다. 스트림에서 스킬 호출과 만들어진 파일을 확인합니다. 스크린샷에는 세션이 나옵니다: 불러온 스킬, 도구 호출, 응답, 결과.
    ```json
    "requires": ["api-key:CLAUDE_CODE_OAUTH_TOKEN"],
    "network": { "install": { "mode": "allowlist", "profiles": ["npm"] },
