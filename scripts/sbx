@@ -19,13 +19,16 @@ def main():
     r.add_argument("plan")
     r.add_argument("--backend", choices=["auto", *oci.ORDER])
     r.add_argument("--runtime", choices=sorted(plan.RUNTIMES))
-    r.add_argument("--out", default="out")
+    r.add_argument("--out", default=os.path.expanduser("~/sandbox-eval-results"),
+                   help="결과 상위 폴더 (기본: ~/sandbox-eval-results)")
+    r.add_argument("--open", action="store_true", help="끝나면 report.html을 기본 브라우저로 열기")
     r.add_argument("--env-file", help="실제 API 키 (KEY=VALUE). --allow-secrets 필요")
     r.add_argument("--note", help="이번 시도에서 계획을 고친 내용")
     for flag in ("allow-open", "allow-run-hosts", "allow-pipe-install", "allow-secrets", "allow-extra-hosts"):
         r.add_argument(f"--{flag}", action="store_true")
     rp = sub.add_parser("report", help="report.json·usage.md 다시 생성")
     rp.add_argument("dir")
+    rp.add_argument("--open", action="store_true", help="다시 만든 report.html 열기")
     g = sub.add_parser("gc", help="남은 sbx 자원 정리")
     g.add_argument("--backend", choices=["auto", *oci.ORDER], default="auto")
     a = ap.parse_args()
@@ -49,6 +52,8 @@ def main():
         if a.cmd == "report":
             v = report.build(a.dir)
             print(v)
+            if a.open:
+                report.open_page(a.dir)
             return report.EXIT[v]
         if a.cmd == "gc":
             removed = oci.gc(oci.select(a.backend)["backend"])

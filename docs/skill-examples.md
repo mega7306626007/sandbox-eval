@@ -154,5 +154,5 @@ Claude Code에서 `sandbox-eval` 스킬로 실제 평가한 대화입니다 (202
 | 런타임 지정 | `<주소> docker로 평가해줘` (`--backend docker`) |
 | 격리 강화 | `<주소> gVisor로 평가해줘` (`--runtime runsc`, 런타임이 설치돼 있어야 함) |
 | 승인 건너뛰기 | `<주소> 승인 없이 바로 실행해서 검증해줘` (경고 항목은 그래도 물음) |
-| 결과 다시 만들기 | `out/<폴더> 리포트 다시 만들어줘` (`sbx report`) |
+| 결과 다시 만들기 | `cowsay 평가 리포트 다시 만들어줘` (`sbx report <결과 폴더> --open`) |
 | 정리 | `sandbox-eval 남은 컨테이너 정리해줘` (`sbx gc`) |

@@ -119,6 +119,26 @@ class VerdictTest(unittest.TestCase):
             self.assertIn("````", usage)  # 출력 속 ``` 가 코드 블록을 깨지 않음
             self.assertNotIn(GOOD["steps"][2]["run"] + "\n", usage.split("## 확인하지 못한 것")[0])
 
+    def test_report_html_escapes_tool_output(self):
+        """평가 대상 도구의 출력·명령이 요약 페이지에서 HTML로 해석되면 안 된다."""
+        with tempfile.TemporaryDirectory() as out:
+            os.makedirs(os.path.join(out, "logs"))
+            with open(os.path.join(out, "plan.json"), "w") as f:
+                json.dump(GOOD, f)
+            with open(os.path.join(out, "logs", "run.json"), "w") as f:
+                json.dump({"attempt": 1, "capture_error": "<img src=x onerror=alert(1)>"}, f)
+            with open(os.path.join(out, "logs", "steps.jsonl"), "w") as f:
+                f.write(json.dumps({"id": "hello", "phase": "run", "cmd": "x", "exit": 1, "seconds": 1,
+                                    "stdout": "<script>alert(1)</script>", "stderr": "", "status": "fail",
+                                    "reasons": ["</td><script>"], "attempt": 1}) + "\n")
+            report.build(out)
+            with open(os.path.join(out, "report.html"), encoding="utf-8") as f:
+                page = f.read()
+            self.assertNotIn("<script", page)
+            self.assertNotIn("<img src=x", page)
+            self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", page)
+            self.assertIn("default-src 'none'", page)
+
 
 def make_tar(entries):
     buf = io.BytesIO()

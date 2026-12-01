@@ -10,11 +10,13 @@ $ scripts/sbx run plan.json
 [pass   ] dragon (0.1s)
 
 판정: verified
-결과: out/cowsay@eef317a
+결과: /Users/<나>/sandbox-eval-results/cowsay@eef317a
+요약: /Users/<나>/sandbox-eval-results/cowsay@eef317a/report.html
 ```
 
 ```
-out/cowsay@eef317a/
+~/sandbox-eval-results/cowsay@eef317a/
+  report.html        요약 페이지: 판정, 단계 표, 스크린샷, 실패 원인 (--open이면 자동으로 열림)
   report.json        판정과 단계별 결과 (기계가 읽는 본체)
   usage.md           실제로 통과한 명령만 담은 사용법
   shots/01-hello.raw.png, 02-dragon.raw.png
@@ -51,12 +53,11 @@ scripts/sbx detect
 # 2. 예제 계획 검사
 scripts/sbx validate tests/e2e_cowsay.json
 
-# 3. 실행 (처음에는 이미지 빌드로 몇 분 걸림)
-scripts/sbx run tests/e2e_cowsay.json
+# 3. 실행 (처음에는 이미지 빌드로 몇 분 걸림). --open이면 끝나고 요약 페이지가 열림
+scripts/sbx run tests/e2e_cowsay.json --open
 
 # 4. 결과 보기
-cat out/cowsay@eef317a/usage.md
-open out/cowsay@eef317a/shots/
+open ~/sandbox-eval-results/cowsay@eef317a/report.html
 ```
 
 ## 두 가지 사용법
@@ -84,7 +85,7 @@ Claude는 계획(명령, 기대 결과, 네트워크)을 표로 보여 주고 �
 | `sbx detect` | 설치된 런타임, 버전, 루트리스 여부 출력 | 런타임 없음 2 |
 | `sbx validate plan.json` | 계획 검사, 위험 항목 경고 | 오류 2, 경고만 있으면 0 |
 | `sbx run plan.json` | 생성 → 받기 → 설치 → 네트워크 차단 → 시연 → 캡처 → 리포트 → 삭제 | verified 0, partial·failed 1, unverified 3, 실행기 오류·승인 누락 2 |
-| `sbx report out/<폴더>` | 로그로 `report.json`·`usage.md` 다시 생성 | 판정별 |
+| `sbx report <결과 폴더> [--open]` | 로그로 `report.json`·`usage.md`·`report.html` 다시 생성 | 판정별 |
 | `sbx gc` | 남은 `sbx` 컨테이너·볼륨·네트워크 정리 | 0 |
 
 `run`의 선택 항목:
@@ -93,7 +94,8 @@ Claude는 계획(명령, 기대 결과, 네트워크)을 표로 보여 주고 �
 | --- | --- |
 | `--backend podman\|nerdctl\|docker` | 런타임 지정 (기본: 계획 값, 없으면 자동) |
 | `--runtime runsc\|kata` | gVisor·Kata로 격리 강화 (해당 런타임이 설치돼 있어야 함) |
-| `--out <폴더>` | 결과 상위 폴더 (기본 `out`) |
+| `--out <폴더>` | 결과 상위 폴더 (기본 `~/sandbox-eval-results`) |
+| `--open` | 끝나면 `report.html`을 기본 브라우저로 열기 (macOS `open`, Linux `xdg-open`) |
 | `--note "<내용>"` | 이번 시도에서 계획을 고친 내용. 리포트에 기록 |
 | `--env-file <파일>` | 실제 API 키 주입 (`KEY=VALUE`). `--allow-secrets` 필요 |
 | `--allow-open` | 설치 또는 실행 단계의 모든 외부 HTTP(S) 허용 (`mode: open`) |

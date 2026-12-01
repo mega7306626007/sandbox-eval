@@ -106,7 +106,9 @@ def run(args):
         with open(meta_path, "w", encoding="utf-8") as f:
             json.dump(meta, f, ensure_ascii=False, indent=2)
         v = report.build(out)
-        print(f"\n판정: {v}\n결과: {out}")
+        print(f"\n판정: {v}\n결과: {os.path.abspath(out)}\n요약: {os.path.abspath(os.path.join(out, 'report.html'))}")
+        if args.open:
+            report.open_page(out)
         return code if code is not None else report.EXIT[v]
 
     meta["unverified"] = P.unverified_reasons(plan, keys)

@@ -2,7 +2,7 @@
 
 - 저장소: https://github.com/sindresorhus/is-up-cli @ `9c6e39128b1674507fe3cba1bdef0dd876c7d2a9`
 - 판정: **failed** — 설치 단계 실패로 시연하지 못함
-- 실행 환경: podman 6.0.1, 런타임 default, 네트워크 설치 `allowlist:npm,github` / 실행 `none`
+- 실행 환경: podman 6.0.1, 런타임 default, 네트워크 설치 `allowlist:npm,github,isitup.org` / 실행 `none`
 
 ## install
 

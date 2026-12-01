@@ -7,7 +7,7 @@ description: GitHub 저장소 하나를 로컬 컨테이너 샌드박스(Podman�
 
 저장소를 직접 구동해 본 결과만 "검증됨"으로 말하기 위한 스킬이다. 판단은 에이전트가 하고, 실행은 `scripts/sbx`가 한다.
 
-이 문서의 `scripts/sbx`, `tests/`, `profiles/`는 모두 **이 스킬 폴더 기준** 경로다. 다른 프로젝트에서 불렸다면 스킬 폴더의 절대 경로로 실행한다. `plan.json`과 결과 폴더(`out/`)는 사용자의 현재 작업 폴더에 둔다. 사용 설명은 `README.md`와 `docs/`에 있다.
+이 문서의 `scripts/sbx`, `tests/`, `profiles/`는 모두 **이 스킬 폴더 기준** 경로다. 다른 프로젝트에서 불렸다면 스킬 폴더의 절대 경로로 실행한다. `plan.json`은 사용자의 현재 작업 폴더에 두고, 결과는 `~/sandbox-eval-results/`에 모인다. 사용 설명은 `README.md`와 `docs/`에 있다.
 
 ## 절대 규칙
 
@@ -53,11 +53,11 @@ scripts/sbx validate plan.json
 ### 4. 실행
 
 ```
-scripts/sbx run plan.json [--backend podman|nerdctl|docker] [--runtime runsc|kata] [--allow-…]
+scripts/sbx run plan.json --open [--backend podman|nerdctl|docker] [--runtime runsc|kata] [--allow-…]
 ```
 
 종료 코드: 0 verified · 1 partial/failed · 3 unverified · 2 실행기 오류 또는 승인 누락.
-결과는 `out/<저장소>@<커밋 7자리>/`에 쌓인다. 처음 실행 때 이미지 빌드로 몇 분 걸린다.
+`--open`을 항상 붙인다. 끝나면 요약 페이지(`report.html`)가 사용자의 브라우저에 열린다. 결과는 `~/sandbox-eval-results/<저장소>@<커밋 7자리>/`에 쌓이고, 실행 끝에 절대 경로가 출력된다. 처음 실행 때 이미지 빌드로 몇 분 걸린다.
 
 ### 5. 실패 시 (최대 2회)
 
@@ -68,7 +68,7 @@ scripts/sbx run plan.json [--backend podman|nerdctl|docker] [--runtime runsc|kat
 
 ### 6. 전달
 
-`report.json`의 `verdict`와 `summary`, `usage.md` 경로, `shots/` 스크린샷 경로를 전한다. 카드뉴스 표현은 판정에 맞춘다.
+`report.json`의 `verdict`와 `summary`, 단계별 결과를 전하고, 결과 폴더의 **절대 경로**와 요약 페이지(`report.html`, 이미 열려 있음), `usage.md` 경로를 알린다. 스크린샷은 요약 페이지에 모두 들어 있다. 카드뉴스 표현은 판정에 맞춘다. 사용자가 지난 결과를 다시 보자고 하면 `scripts/sbx report <결과 폴더> --open`으로 다시 만들어 연다.
 
 | 판정 | 쓸 수 있는 표현 |
 | --- | --- |

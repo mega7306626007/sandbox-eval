@@ -1,18 +1,19 @@
 # 문제 해결
 
-실패하면 먼저 두 곳을 봅니다.
+실패하면 먼저 `report.html`의 "실패한 단계 출력"을 봅니다. 더 자세히 보려면 두 곳을 봅니다.
 
 ```sh
 # 실패한 단계의 이유와 출력 끝부분
+cd ~/sandbox-eval-results/<폴더>
 python3 -c "
 import json
-for l in open('out/<폴더>/logs/steps.jsonl'):
+for l in open('logs/steps.jsonl'):
     r = json.loads(l)
     if r['status'] != 'pass':
         print('#', r['attempt'], r['id'], r['reasons']); print((r['stdout'] + r['stderr'])[-1500:])"
 
 # 프록시가 막은 도메인
-grep -i filtered out/<폴더>/logs/proxy.log
+grep -i filtered logs/proxy.log
 ```
 
 ## 실행기 단계

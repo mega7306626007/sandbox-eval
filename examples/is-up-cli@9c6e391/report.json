@@ -78,7 +78,7 @@
   ],
   "unverified": [],
   "network": {
-    "install": "allowlist:npm,github",
+    "install": "allowlist:npm,github,isitup.org",
     "run": "none"
   },
   "attempts": 2,
