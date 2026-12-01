@@ -228,7 +228,7 @@ flowchart TB
 
 ## 🤝 기여
 
-버그 제보, 다른 런타임에서의 평가 결과, 새 기본 이미지나 네트워크 프로필을 환영합니다. [CONTRIBUTING.md](CONTRIBUTING.md)를 참고하세요. 샌드박스 탈출 같은 보안 문제는 공개 이슈 대신 [SECURITY.md](SECURITY.md)의 방법으로 알려 주세요.
+버그 제보, 다른 런타임에서의 평가 결과, 새 기본 이미지나 네트워크 프로필을 환영합니다. [`good first issue`](https://github.com/spro1/sandbox-eval/labels/good%20first%20issue)나 [`help wanted`](https://github.com/spro1/sandbox-eval/labels/help%20wanted)부터 시작하거나 [Discussions](https://github.com/spro1/sandbox-eval/discussions)에서 물어보세요. [CONTRIBUTING.md](CONTRIBUTING.md)와 [행동 강령](CODE_OF_CONDUCT.md)을 참고하세요. 샌드박스 탈출 같은 보안 문제는 공개 이슈 대신 [SECURITY.md](SECURITY.md)의 방법으로 알려 주세요.
 
 <details>
 <summary><b>저장소 구조와 시험</b></summary>

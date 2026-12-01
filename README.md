@@ -224,7 +224,7 @@ Exit codes: `verified` 0 · `partial`/`failed` 1 · `unverified` 3 · runner err
 
 ## 🤝 Contributing
 
-Bug reports, evaluation results from other runtimes, and new base images or network profiles are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a sandbox escape or other security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
+Bug reports, evaluation results from other runtimes, and new base images or network profiles are welcome. Start with [`good first issue`](https://github.com/spro1/sandbox-eval/labels/good%20first%20issue) or [`help wanted`](https://github.com/spro1/sandbox-eval/labels/help%20wanted), ask in [Discussions](https://github.com/spro1/sandbox-eval/discussions), and read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md). To report a sandbox escape or other security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 <details>
 <summary><b>Repository layout and tests</b></summary>

@@ -1,5 +1,8 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
     url: https://github.com/spro1/sandbox-eval/security/advisories/new
     about: Sandbox escapes and isolation bypasses — please report privately.
+  - name: Ask a question or share an idea
+    url: https://github.com/spro1/sandbox-eval/discussions
+    about: Usage questions, evaluation results and ideas that are not yet a concrete task.
