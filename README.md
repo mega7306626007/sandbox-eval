@@ -115,13 +115,24 @@ Wherever you run it, results land in one place.
 ~/sandbox-eval-results/cowsay@eef317a/
 ├── report.html        summary page: verdict · steps · screenshots · failure output
 ├── usage.md           usage guide with only the commands that passed
-├── shots/             screenshots per step: terminal, web page or Claude session (3200×2000)
+├── shots/             screenshots: terminal, web page or Claude session
 ├── report.json        verdict and per-step results (machine-readable)
 ├── plan.json          the plan that ran
 └── logs/              steps.jsonl · proxy.log · run.json
 ```
 
-<p align="center"><img src="examples/python-tabulate@268615a/shots/02-grid.raw.png" width="720" alt="Terminal screenshot example"></p>
+<table>
+<tr>
+<td width="33%"><img src="examples/express-auth@43fca52/shots/02-long-output.raw.png" alt="Terminal capture"></td>
+<td width="33%"><img src="examples/claude-skill-internal-comms@e4bb5d9/shots/02-use-skill.raw.png" alt="Claude session capture"></td>
+<td width="33%"><img src="examples/express-auth@43fca52/shots/01-auth-example.p2.raw.png" alt="Web UI capture"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>Terminal</b> · long output folded</sub></td>
+<td align="center"><sub><b>Claude session</b> · skill picked and used</sub></td>
+<td align="center"><sub><b>Web UI</b> · logged in by a real browser</sub></td>
+</tr>
+</table>
 
 | Verdict | Condition | Wording you may use |
 | --- | --- | --- |
@@ -135,20 +146,19 @@ More in [Output and verdicts](docs/output.md).
 ## 🔧 How it works
 
 ```mermaid
-flowchart LR
-    host["💻 Host<br/>sbx runner"]
+flowchart TB
+    host["💻 Host · sbx runner"]
     subgraph zone["Isolated zone · container runtime"]
-        direction LR
         box["📦 Sandbox<br/>non-root · read-only · limits"]
         proxy["🚦 Allowlist proxy"]
-        cap["📸 Capture<br/>no network"]
+        cap["📸 Capture<br/>no network, or the internal network only for web apps"]
     end
     reg[("🌐 npm · PyPI · GitHub")]
     out[["📁 ~/sandbox-eval-results"]]
     host -- exec --> box
-    box -- "install phase (run phase: blocked by default)" --> proxy
+    box -- "install phase<br/>(run phase: blocked by default)" --> proxy
     proxy -- allowlisted hosts only --> reg
-    box -. recorded output .-> cap
+    box -. "recorded output / web pages" .-> cap
     cap -- "tar, checked file by file" --> out
 ```
 

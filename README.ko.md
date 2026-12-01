@@ -118,13 +118,24 @@ sequenceDiagram
 ~/sandbox-eval-results/cowsay@eef317a/
 ├── report.html        요약 페이지: 판정 · 단계 표 · 스크린샷 · 실패 출력
 ├── usage.md           실제로 통과한 명령만 담은 사용법
-├── shots/             단계별 스크린샷: 터미널, 웹 페이지 또는 Claude 세션 (3200×2000)
+├── shots/             스크린샷: 터미널, 웹 페이지, Claude 세션
 ├── report.json        판정과 단계별 결과 (기계가 읽는 본체)
 ├── plan.json          실행한 계획
 └── logs/              steps.jsonl · proxy.log · run.json
 ```
 
-<p align="center"><img src="examples/python-tabulate@268615a/shots/02-grid.raw.png" width="720" alt="터미널 스크린샷 예시"></p>
+<table>
+<tr>
+<td width="33%"><img src="examples/express-auth@43fca52/shots/02-long-output.raw.png" alt="터미널 캡처"></td>
+<td width="33%"><img src="examples/claude-skill-internal-comms@e4bb5d9/shots/02-use-skill.raw.png" alt="Claude 세션 캡처"></td>
+<td width="33%"><img src="examples/express-auth@43fca52/shots/01-auth-example.p2.raw.png" alt="웹 UI 캡처"></td>
+</tr>
+<tr>
+<td align="center"><sub><b>터미널</b> · 긴 출력은 접어서</sub></td>
+<td align="center"><sub><b>Claude 세션</b> · 스킬을 골라 사용</sub></td>
+<td align="center"><sub><b>웹 UI</b> · 실제 브라우저로 로그인</sub></td>
+</tr>
+</table>
 
 | 판정 | 조건 | 소개할 때 쓸 수 있는 표현 |
 | --- | --- | --- |
@@ -138,21 +149,20 @@ sequenceDiagram
 ## 🔧 동작 방식
 
 ```mermaid
-flowchart LR
-    host["💻 호스트<br/>sbx 실행기"]
+flowchart TB
+    host["💻 호스트 · sbx 실행기"]
     subgraph zone["격리 영역 · 컨테이너 런타임"]
-        direction LR
         box["📦 샌드박스<br/>비루트 · 읽기 전용 · 자원 제한"]
         proxy["🚦 허용 목록 프록시"]
-        cap["📸 캡처<br/>네트워크 없음"]
+        cap["📸 캡처<br/>네트워크 없음, 웹 앱은 내부망만"]
     end
     reg[("🌐 npm · PyPI · GitHub")]
     out[["📁 ~/sandbox-eval-results"]]
     host -- exec --> box
-    box -- "설치 단계 (실행 단계는 기본 차단)" --> proxy
+    box -- "설치 단계<br/>(실행 단계는 기본 차단)" --> proxy
     proxy -- 허용 도메인만 --> reg
-    box -. 기록된 출력 .-> cap
-    cap -- "tar로 꺼내 검사" --> out
+    box -. "기록된 출력 / 웹 페이지" .-> cap
+    cap -- "tar로 꺼내 파일별 검사" --> out
 ```
 
 1. 샌드박스를 외부로 나가는 길이 없는 내부 네트워크에 띄우고, 저장소를 계획의 커밋으로 고정해 받습니다.
