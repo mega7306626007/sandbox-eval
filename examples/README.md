@@ -1,12 +1,16 @@
-# 평가 예시
+# 🗂 평가 예시
+
+<sub>[← README](../README.md) · [스킬 사용 예시](../docs/skill-examples.md) · [결과물과 판정](../docs/output.md)</sub>
 
 실제 평가한 결과 폴더입니다 (2026-12-01, macOS arm64, Podman 6.0.1 루트리스). `slugify-cli`와 `is-up-cli`는 Claude Code에서 스킬로 평가했습니다. 사람은 저장소 주소를 주고 계획을 승인하기만 했고, 분석·계획 작성·실행·재시도는 Claude가 `SKILL.md` 절차대로 했습니다.
 
 | 폴더 | 판정 | 요약 |
 | --- | --- | --- |
-| [`slugify-cli@9d7cc5e`](slugify-cli@9d7cc5e/usage.md) | `verified` | 첫 시도에 설치와 시연 4단계 모두 통과. 스크린샷 4장 |
-| [`python-tabulate@268615a`](python-tabulate@268615a/usage.md) | `verified` | `base-python` 이미지 검증. `pip install .`(빌드 의존성 포함)과 시연 5단계 통과. 표 스크린샷 5장 |
-| [`is-up-cli@9c6e391`](is-up-cli@9c6e391/report.json) | `failed` | 설치는 됐지만 핵심 기능이 외부 API(`isitup.org`)에 의존함. 2회 시도 후 실패로 기록 |
+| [`slugify-cli@9d7cc5e`](slugify-cli@9d7cc5e/usage.md) | 🟢 `verified` | 첫 시도에 설치와 시연 4단계 모두 통과. 스크린샷 4장 |
+| [`python-tabulate@268615a`](python-tabulate@268615a/usage.md) | 🟢 `verified` | `base-python` 이미지 검증. `pip install .`(빌드 의존성 포함)과 시연 5단계 통과. 표 스크린샷 5장 |
+| [`is-up-cli@9c6e391`](is-up-cli@9c6e391/usage.md) | 🔴 `failed` | 설치는 됐지만 핵심 기능이 외부 API(`isitup.org`)에 의존함. 2회 시도 후 실패로 기록 |
+
+각 폴더의 `report.html`을 브라우저로 열면 요약 페이지를 볼 수 있습니다. GitHub에서는 `usage.md`가 바로 보입니다.
 
 ## 볼 것
 

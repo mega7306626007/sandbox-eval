@@ -1,4 +1,6 @@
-# 개발 가이드
+# 🧑‍💻 개발 가이드
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · **개발**</sub>
 
 ## 코드 구조
 
@@ -160,3 +162,7 @@ Docker·nerdctl에서 옵션 차이가 나오면 `oci.py`에서 `self.bin`으로
 | --- | --- | --- |
 | `images/capture/shoot.py` | 줄을 접은 뒤에도 긴 줄이 많으면 30행을 넘겨 위쪽이 밀려 사라짐 | 스크린샷에서 자주 보이면 행 단위로 접기 |
 | `runner.py` `WORK_LIMIT_MB` | `/work` 한도는 단계가 끝난 뒤 검사 | 런타임이 볼륨 크기 제한을 지원하는지 확인 후 |
+
+---
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · **개발**</sub>

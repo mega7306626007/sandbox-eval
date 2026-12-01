@@ -1,4 +1,6 @@
-# 사용 가이드
+# 🧭 사용 가이드
+
+<sub>[← README](../README.md) · **사용 가이드** · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
 
 저장소 하나를 평가하는 전 과정을 다룹니다. Claude 스킬로 쓰는 방법과 명령행에서 직접 쓰는 방법을 차례로 설명합니다.
 
@@ -16,7 +18,8 @@ podman machine init --cpus 4 --memory 8192
 podman machine start
 ```
 
-샌드박스 메모리 한도는 계획 값과 "런타임 VM 메모리의 절반" 중 작은 쪽입니다. VM 메모리가 4GB면 샌드박스는 최대 2GB를 씁니다. 빌드가 무거운 도구를 평가하려면 VM 메모리를 늘려 두세요.
+> [!TIP]
+> 샌드박스 메모리 한도는 계획 값과 "런타임 VM 메모리의 절반" 중 작은 쪽입니다. VM 메모리가 4GB면 샌드박스는 최대 2GB를 씁니다. 빌드가 무거운 도구를 평가하려면 VM 메모리를 늘려 두세요.
 
 ### 1.2 동작 확인
 
@@ -30,7 +33,8 @@ scripts/sbx detect
 ]
 ```
 
-빈 목록(`[]`)이 나오면 런타임이 꺼져 있는 것입니다. `podman machine start`나 Docker Desktop 실행 후 다시 확인하세요.
+> [!NOTE]
+> 빈 목록(`[]`)이 나오면 런타임이 꺼져 있는 것입니다. `podman machine start`나 Docker Desktop 실행 후 다시 확인하세요.
 
 ### 1.3 이미지
 
@@ -270,7 +274,9 @@ scripts/sbx run plan.json --env-file /tmp/keys.env --allow-secrets
 
 - 키 파일의 변수는 샌드박스 컨테이너에만 들어갑니다. 값이 호스트 프로세스 목록에 보이지 않도록 파일 경로로 넘깁니다.
 - 실행 단계는 기본적으로 네트워크가 끊겨 있습니다. 외부 API를 불러야 하면 `"run": {"mode": "allowlist", "extra_hosts": ["api.openai.com"]}`처럼 그 도메인만 열고 `--allow-run-hosts`를 붙입니다.
-- 키가 리포트에 기록되지는 않지만, 도구가 키를 출력하면 로그와 스크린샷에 찍힐 수 있습니다. 결과를 공유하기 전에 확인하세요.
+
+> [!WARNING]
+> 키가 리포트에 기록되지는 않지만, 도구가 키를 출력하면 로그와 스크린샷에 찍힐 수 있습니다. 결과를 공유하기 전에 확인하세요.
 
 ## 6. 정리
 
@@ -281,3 +287,7 @@ scripts/sbx gc        # sbx=1 라벨이 붙은 컨테이너·볼륨·네트워�
 ```
 
 `gc`는 이 도구가 붙인 라벨만 보고 지우므로 다른 컨테이너는 건드리지 않습니다. 이미지와 결과 폴더는 지우지 않습니다.
+
+---
+
+<sub>[← README](../README.md) · **사용 가이드** · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>

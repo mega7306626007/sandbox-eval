@@ -1,4 +1,6 @@
-# 계획 파일 작성 (`plan.json`)
+# 📝 계획 파일 작성 (`plan.json`)
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · **계획 작성** · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
 
 실행기는 이 파일 하나만 읽습니다. Claude가 쓰고 사람이 승인 전에 읽고 고칠 수 있도록, 무엇을 어떤 네트워크에서 실행하고 무엇을 성공으로 볼지 모두 이 파일에 적습니다.
 
@@ -201,7 +203,8 @@
 - `PIP_USER=1`, `PYTHONUSERBASE=/work/.global`이 기본이라 명령은 `/work/.global/bin`에 설치되고 이름만으로 실행됩니다.
 - 입력 데이터는 `printf … |`로 단계 안에서 만듭니다.
 
-JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
+> [!TIP]
+> JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
 
 ### 실행할 수 없는 도구
 
@@ -228,3 +231,7 @@ JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
 | 원격 스크립트 실행 | `run`에 `curl … \| sh`, `wget … \| bash`, `bash <(curl …)` 형태 | `--allow-pipe-install` |
 | 실제 키 주입 | `--env-file` 사용 | `--allow-secrets` |
 | 프로필 밖 도메인 | `install.extra_hosts` 사용 | `--allow-extra-hosts` |
+
+---
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · **계획 작성** · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>

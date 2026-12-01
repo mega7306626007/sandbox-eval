@@ -1,4 +1,6 @@
-# 문제 해결
+# 🩺 문제 해결
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · **문제 해결** · [개발](development.md)</sub>
 
 실패하면 먼저 `report.html`의 "실패한 단계 출력"을 봅니다. 더 자세히 보려면 두 곳을 봅니다.
 
@@ -75,4 +77,9 @@ grep -i filtered logs/proxy.log
 
 ## 그래도 안 되면
 
-판정이 결과입니다. `failed`나 `partial`도 "이 환경에서 이렇게 해 보니 안 됐다"는 기록으로 쓸모가 있습니다. 재시도는 2회로 제한하고, 실패 이유는 `usage.md`의 "확인하지 못한 것"에 남습니다.
+> [!TIP]
+> 판정이 결과입니다. `failed`나 `partial`도 "이 환경에서 이렇게 해 보니 안 됐다"는 기록으로 쓸모가 있습니다. 재시도는 2회로 제한하고, 실패 이유는 `usage.md`의 "확인하지 못한 것"에 남습니다.
+
+---
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · **문제 해결** · [개발](development.md)</sub>

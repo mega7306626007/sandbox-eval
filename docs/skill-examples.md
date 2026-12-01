@@ -1,4 +1,6 @@
-# 스킬 사용 예시
+# 💬 스킬 사용 예시
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · **스킬 예시** · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
 
 Claude Code에서 `sandbox-eval` 스킬로 실제 평가한 대화입니다 (2026-12-01, Claude Code 2.1, macOS + Podman). Claude의 응답은 실제 세션에서 받은 것이고, 길이만 줄였습니다. 각 예시 끝에 Claude가 호스트에서 실행한 명령을 적었습니다.
 
@@ -55,6 +57,7 @@ Claude Code에서 `sandbox-eval` 스킬로 실제 평가한 대화입니다 (202
 
 **호스트에서 실행한 명령**: `gh api`(커밋, package.json, readme.md) → `sbx validate plan.json` → (승인 후) `sbx run plan.json`
 
+> [!NOTE]
 > 이 세션은 승인 규칙을 고치기 전에 돌렸습니다. 그래서 Claude가 `validate` 직후 `sbx run`을 시도했다가 권한 설정에 막혔습니다. 지금은 `SKILL.md`가 "validate 다음에는 응답을 끝내고 기다린다"고 정해 두었고, 아래 예시 2에서 `sbx`를 자동 허용한 상태에서도 스스로 멈추는 것을 확인했습니다.
 
 ## 2. 위험 항목은 따로 묻는다
@@ -103,13 +106,12 @@ Claude Code에서 `sandbox-eval` 스킬로 실제 평가한 대화입니다 (202
 >
 > 재시도 한도 2회를 다 썼습니다.
 
-**이 세션 이후 바뀐 것**
-
-이 세션에서 드러난 문제로 세 가지를 고쳤습니다.
-
-- **네트워크 모드**: 실행 단계 `allowlist` 모드를 추가했습니다. 지금은 `live-check`를 실행 단계에 두고 `"run": {"mode": "allowlist", "extra_hosts": ["isitup.org"]}`(`--allow-run-hosts`)로 계획합니다. 그러면 외부 API가 실패해도 나머지 시연은 실행됩니다.
-- **Node 프록시 설정**: Claude가 찾아낸 `NODE_USE_ENV_PROXY=1`을 샌드박스 기본값으로 넣었습니다.
-- **호스트 명령 범위**: Claude가 원인 진단을 위해 호스트에서 `dig`·`curl`을 시도했고(권한에 막힘), 보고에서는 그 사실이 빠졌습니다. 지금은 호스트에서 쓸 수 있는 명령을 세 종류로 한정하고, 시도한 일은 보고하도록 `SKILL.md`에 정했습니다.
+> [!NOTE]
+> **이 세션 이후 바뀐 것**: 이 세션에서 드러난 문제로 세 가지를 고쳤습니다.
+>
+> - **네트워크 모드**: 실행 단계 `allowlist` 모드를 추가했습니다. 지금은 `live-check`를 실행 단계에 두고 `"run": {"mode": "allowlist", "extra_hosts": ["isitup.org"]}`(`--allow-run-hosts`)로 계획합니다. 그러면 외부 API가 실패해도 나머지 시연은 실행됩니다.
+> - **Node 프록시 설정**: Claude가 찾아낸 `NODE_USE_ENV_PROXY=1`을 샌드박스 기본값으로 넣었습니다.
+> - **호스트 명령 범위**: Claude가 원인 진단을 위해 호스트에서 `dig`·`curl`을 시도했고(권한에 막힘), 보고에서는 그 사실이 빠졌습니다. 지금은 호스트에서 쓸 수 있는 명령을 세 종류로 한정하고, 시도한 일은 보고하도록 `SKILL.md`에 정했습니다.
 
 ## 3. 비공개 저장소는 시작 전에 멈춘다
 
@@ -156,3 +158,7 @@ Claude Code에서 `sandbox-eval` 스킬로 실제 평가한 대화입니다 (202
 | 승인 건너뛰기 | `<주소> 승인 없이 바로 실행해서 검증해줘` (경고 항목은 그래도 물음) |
 | 결과 다시 만들기 | `cowsay 평가 리포트 다시 만들어줘` (`sbx report <결과 폴더> --open`) |
 | 정리 | `sandbox-eval 남은 컨테이너 정리해줘` (`sbx gc`) |
+
+---
+
+<sub>[← README](../README.md) · [사용 가이드](usage.md) · **스킬 예시** · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
