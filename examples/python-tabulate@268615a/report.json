@@ -15,21 +15,21 @@
     "image_digest": "2ae0f5b9152a81314f843fd1162854a4f0e76f89433b8b65f0c12ed31f2669a5"
   },
   "verdict": "verified",
-  "summary": "설치 통과, 시연 5단계 중 5단계 통과",
+  "summary": "install passed, 5 of 5 demo steps passed",
   "steps": [
     {
       "id": "_fetch",
       "phase": "install",
       "status": "pass",
       "exit": 0,
-      "seconds": 1.4
+      "seconds": 1.3
     },
     {
       "id": "install",
       "phase": "install",
       "status": "pass",
       "exit": 0,
-      "seconds": 3.8
+      "seconds": 4.8
     },
     {
       "id": "help",
@@ -37,7 +37,7 @@
       "status": "pass",
       "exit": 0,
       "seconds": 0.3,
-      "caption": "도움말",
+      "caption": "Help",
       "shots": [
         "shots/01-help.raw.png"
       ]
@@ -47,8 +47,8 @@
       "phase": "run",
       "status": "pass",
       "exit": 0,
-      "seconds": 0.2,
-      "caption": "공백으로 나뉜 텍스트를 둥근 표로",
+      "seconds": 0.3,
+      "caption": "Whitespace-separated text to a grid",
       "shots": [
         "shots/02-grid.raw.png"
       ]
@@ -58,8 +58,8 @@
       "phase": "run",
       "status": "pass",
       "exit": 0,
-      "seconds": 0.2,
-      "caption": "CSV를 마크다운 표로",
+      "seconds": 0.3,
+      "caption": "CSV to a Markdown table",
       "shots": [
         "shots/03-csv-markdown.raw.png"
       ]
@@ -70,7 +70,7 @@
       "status": "pass",
       "exit": 0,
       "seconds": 0.2,
-      "caption": "-F로 소수점 자릿수 맞추기",
+      "caption": "Fix decimal places with -F",
       "shots": [
         "shots/04-float.raw.png"
       ]
@@ -81,7 +81,7 @@
       "status": "pass",
       "exit": 0,
       "seconds": 0.2,
-      "caption": "-o로 HTML 파일 저장",
+      "caption": "Save an HTML file with -o",
       "shots": [
         "shots/05-html-file.raw.png"
       ]
@@ -92,7 +92,7 @@
     "install": "allowlist:pypi",
     "run": "none"
   },
-  "attempts": 2,
+  "attempts": 1,
   "plan_changes": [],
   "rejected_files": [],
   "capture_error": null,

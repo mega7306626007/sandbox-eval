@@ -1,98 +1,100 @@
-# 🧑‍💻 개발 가이드
+# 🧑‍💻 Development guide
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · **개발**</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md) · **Development** · [한국어](ko/development.md)</sub>
 
-## 코드 구조
+To contribute, see [CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## Code layout
 
 ```
 scripts/
-  sbx                 진입점. argparse로 하위 명령을 나눔
+  sbx                 Entry point. Splits subcommands with argparse
   sbxlib/
-    oci.py            런타임 호출: detect, create, exec, start/stop_proxy, copy_out, destroy, gc
-    plan.py           plan.json 검사, 위험 항목, 허용 도메인 계산, unverified 판단
-    runner.py         실행 순서, 단계 실행, expect 평가, 로그 기록, 캡처 호출
-    report.py         판정 계산, report.json·usage.md 생성
+    oci.py            Runtime calls: detect, create, exec, start/stop_proxy, copy_out, destroy, gc
+    plan.py           plan.json validation, risky items, allowed domain calculation, unverified decision
+    runner.py         Run order, step execution, expect evaluation, logging, capture call
+    report.py         Verdict calculation, report.json and usage.md generation
 images/
-  base-node/ base-python/   샌드박스 기본 이미지
-  proxy/                    tinyproxy + 허용 목록 생성 스크립트
-  capture/                  Playwright 이미지 + shoot.py + terminal.html + presets.json
-profiles/                   네트워크 허용 목록 (한 줄에 호스트 하나)
+  base-node/ base-python/   Sandbox base images
+  proxy/                    tinyproxy + allowlist generation script
+  capture/                  Playwright image + shoot.py + terminal.html + presets.json
+profiles/                   Network allowlists (one host per line)
 tests/
-  test_units.py             런타임 없이 도는 단위 시험
-  e2e_cowsay.json           종단 시험 계획 (기대 판정 verified)
-  e2e_python.json           Python(base-python) 종단 시험 (기대 판정 verified)
-  e2e_isolation.json        격리 시험 계획 (기대 판정 failed)
-  e2e_run_allowlist.json    실행 단계 허용 목록 시험 (기대 판정 verified, --allow-run-hosts)
-examples/                   실제 평가 결과 폴더
-docs/skill-examples.md      스킬 대화 예시
-SKILL.md                    Claude 스킬 절차
+  test_units.py             Unit tests that run without a runtime
+  e2e_cowsay.json           End-to-end test plan (expected verdict verified)
+  e2e_python.json           Python (base-python) end-to-end test (expected verdict verified)
+  e2e_isolation.json        Isolation test plan (expected verdict failed)
+  e2e_run_allowlist.json    Run phase allowlist test (expected verdict verified, --allow-run-hosts)
+examples/                   Real evaluation result folders
+docs/skill-examples.md      Skill conversation examples
+SKILL.md                    Claude skill procedure
 ```
 
-원칙:
+Principles:
 
-- Python 표준 라이브러리만 씁니다. 호스트에 필요한 것은 Python과 컨테이너 런타임뿐입니다.
-- 런타임은 항상 인자 목록으로 호출합니다 (`subprocess.run([bin, …])`). 셸 문자열을 만들지 않습니다.
-- 계획의 명령은 샌드박스 안에서만 `sh -c`로 실행됩니다.
-- 판정 계산(`report.verdict`)과 파일 검사(`oci.safe_extract`)는 순수 함수라 런타임 없이 시험합니다.
+- Python standard library only. The host needs only Python and a container runtime.
+- The runtime is always called with an argument list (`subprocess.run([bin, …])`). No shell strings are built.
+- Plan commands run with `sh -c` only inside the sandbox.
+- Verdict calculation (`report.verdict`) and file checks (`oci.safe_extract`) are pure functions, so they are tested without a runtime.
 
-## 실행 흐름 (`runner.run`)
+## Run flow (`runner.run`)
 
 ```
-validate ─▶ 승인 플래그 확인 ─▶ unverified면 리포트만 쓰고 끝
+validate ─▶ check approval flags ─▶ if unverified, write the report only and stop
    │
    ▼
-select backend ─▶ 이미지 준비 ─▶ create (네트워크 2개, 볼륨, 샌드박스)
+select backend ─▶ prepare images ─▶ create (2 networks, volume, sandbox)
    │
    ▼  try
-start_proxy(install 허용 도메인, open이면 "*") ─▶ _fetch ─▶ install 단계들 ─▶ stop_proxy
+start_proxy(install allowed domains, "*" if open) ─▶ _fetch ─▶ install steps ─▶ stop_proxy
    │                                                                             │
-   │                  run.mode == allowlist면 start_proxy(run 허용 도메인), open이면 start_proxy("*")
+   │                  if run.mode == allowlist, start_proxy(run allowed domains); if open, start_proxy("*")
    ▼
-run 단계들 (tty) ─▶ capture (캡처 컨테이너, 네트워크 없음) ─▶ copy_out
+run steps (tty) ─▶ capture (capture container, no network) ─▶ copy_out
    │
    ▼  finally
-stop_proxy ─▶ destroy ─▶ leftovers 확인 ─▶ run.json 쓰기 ─▶ report.build
+stop_proxy ─▶ destroy ─▶ check leftovers ─▶ write run.json ─▶ report.build
 ```
 
-## 시험
+## Tests
 
 ```sh
-# 단위 시험 (런타임 불필요, 1초 미만)
+# Unit tests (no runtime needed, under 1 second)
 python3 -m unittest discover tests -v
 
-# 종단 시험: verified, 남은 자원 0개가 나와야 함
+# End-to-end test: should give verified and 0 leftover resources
 scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e
-podman ps -a --filter label=sbx=1        # 비어 있어야 함
+podman ps -a --filter label=sbx=1        # should be empty
 
-# Python(base-python) 종단 시험: verified
+# Python (base-python) end-to-end test: verified
 scripts/sbx run tests/e2e_python.json --out /tmp/e2e-py
 
-# 격리 시험: 시연 4단계 모두 fail, 판정 failed가 나와야 함
+# Isolation test: all 4 demo steps fail, verdict should be failed
 scripts/sbx run tests/e2e_isolation.json --out /tmp/iso
 
-# 실행 단계 허용 목록: 허용 도메인만 통과, 판정 verified가 나와야 함
+# Run phase allowlist: only allowed domains pass, verdict should be verified
 scripts/sbx run tests/e2e_run_allowlist.json --out /tmp/runallow --allow-run-hosts
 
-# 런타임별 비교
+# Compare runtimes
 scripts/sbx run tests/e2e_cowsay.json --out /tmp/e2e-docker --backend docker
 ```
 
-단위 시험이 다루는 것:
+What the unit tests cover:
 
-| 대상 | 시험 |
+| Target | Tests |
 | --- | --- |
-| 계획 검사 | 정상 계획, 필드 오류 5종, 중복 id, `run` 단계 개수, 와일드카드 도메인 거부 |
-| 위험 항목 | 설치·실행 `open`, `extra_hosts`, `curl \| sudo bash`, `bash <(wget …)` |
-| 실행 단계 허용 목록 | 프로필·도메인 합치기, 저장소 호스트 제외, 도메인 없음·`none`인데 도메인 지정·와일드카드는 오류 |
-| 판정 | 다섯 갈래 + 중단돼 기록이 빠진 단계가 `verified`를 막는지 |
-| `usage.md` | 출력 속 ```` ``` ````가 코드 블록을 깨지 않는지, 실패한 명령이 본문에 없는지 |
-| `copy_out` | 심볼릭 링크, `../`, 허용되지 않은 확장자, 가짜 PNG, 크기 초과 거부 |
+| Plan validation | Valid plan, 5 kinds of field errors, duplicate id, number of `run` steps, wildcard domain rejected |
+| Risky items | Install and run `open`, `extra_hosts`, `curl \| sudo bash`, `bash <(wget …)` |
+| Run phase allowlist | Merging profiles and domains, repository host excluded; no domains, domains given with `none`, and wildcards are errors |
+| Verdict | The five branches + whether a step whose record is missing after an abort blocks `verified` |
+| `usage.md` | ```` ``` ```` in output does not break the code block, failed commands are not in the body |
+| `copy_out` | Rejects symbolic links, `../`, disallowed extensions, fake PNGs, oversized files |
 
-## 확장하기
+## Extending
 
-### 네트워크 프로필 추가
+### Add a network profile
 
-`profiles/<이름>.txt`에 정확한 호스트 이름을 한 줄에 하나씩 적습니다. `#`로 시작하는 줄은 무시합니다.
+Write exact host names in `profiles/<name>.txt`, one per line. Lines starting with `#` are ignored.
 
 ```
 # profiles/crates.txt
@@ -101,68 +103,68 @@ index.crates.io
 static.crates.io
 ```
 
-계획에서 `"profiles": ["crates"]`로 씁니다. 와일드카드는 지원하지 않습니다. 필요한 도메인은 실패한 실행의 `logs/proxy.log`에서 찾습니다.
+Use it in a plan as `"profiles": ["crates"]`. Wildcards are not supported. Find the needed domains in `logs/proxy.log` of a failed run.
 
-### 기본 이미지 추가
+### Add a base image
 
-`images/base-<이름>/Containerfile`을 만들면 계획의 `sandbox.image`에 바로 쓸 수 있습니다. 지켜야 할 것:
+Create `images/base-<name>/Containerfile` and it can be used right away in a plan's `sandbox.image`. Requirements:
 
 ```dockerfile
 FROM docker.io/library/golang:1.23-bookworm
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -u 10001 -m -d /home/sbx sbx \
- && mkdir /work && chown 10001:10001 /work      # 빈 볼륨이 이 소유권을 물려받음
-ENV GOPATH=/work/.global GOFLAGS=-modcacherw     # 설치물이 /work/.global/bin 으로 가도록
+ && mkdir /work && chown 10001:10001 /work      # an empty volume inherits this ownership
+ENV GOPATH=/work/.global GOFLAGS=-modcacherw     # so installed binaries go to /work/.global/bin
 USER 10001
 WORKDIR /work
 ```
 
-- uid 10001 사용자와 10001 소유의 `/work`가 있어야 합니다.
-- `git`, `sh`, `timeout`(coreutils), `tar`, `du`, `stty`가 있어야 합니다. Debian 계열이면 기본으로 들어 있습니다.
-- 전역 설치물이 `/work/.global/bin`에 놓이도록 환경 변수를 맞춥니다. 실행기가 `PATH` 맨 앞에 이 경로를 넣습니다.
-- 알맞은 네트워크 프로필도 같이 추가합니다.
+- There must be a uid 10001 user and a `/work` owned by 10001.
+- `git`, `sh`, `timeout` (coreutils), `tar`, `du` and `stty` must be present. Debian-based images include them by default.
+- Set environment variables so global installs land in `/work/.global/bin`. The runner puts this path at the front of `PATH`.
+- Add a matching network profile as well.
 
-### 캡처 프리셋 추가 (v0.2 예정)
+### Add a capture preset (planned for v0.2)
 
-`images/capture/presets.json`에 항목을 추가하고, `plan.py`의 프리셋 검사(`{"raw"}`)와 `runner.capture`의 `"preset": "raw"`를 함께 고칩니다.
+Add an entry to `images/capture/presets.json`, and change the preset check in `plan.py` (`{"raw"}`) and `"preset": "raw"` in `runner.capture` together.
 
 ```json
 "card": { "width": 1080, "height": 1350, "scale": 2, "cols": 48, "maxRows": 28, "fontSize": 18 }
 ```
 
-`card`처럼 좁은 프리셋은 실행 단계의 `stty cols`도 같은 폭으로 맞춰야 줄바꿈이 일치합니다. 지금은 `oci.Sandbox.exec`의 `size=(100, 30)`으로 고정돼 있습니다.
+For a narrow preset like `card`, the run phase `stty cols` must be set to the same width so line wrapping matches. Right now it is fixed by `size=(100, 30)` in `oci.Sandbox.exec`.
 
-### 런타임 드라이버 추가 (KVM 등)
+### Add a runtime driver (KVM, etc.)
 
-지금은 드라이버가 `oci.Sandbox` 하나뿐이라 공통 인터페이스 파일을 따로 두지 않았습니다. 두 번째 드라이버를 만들 때 아래 메서드를 같은 이름·반환 형식으로 구현하고, `runner.run`에서 백엔드 이름에 따라 클래스를 고르게 합니다.
+There is only one driver now, `oci.Sandbox`, so there is no separate common interface file. When you write a second driver, implement the methods below with the same names and return formats, and make `runner.run` pick the class by backend name.
 
-| 메서드 | 반환 |
+| Method | Returns |
 | --- | --- |
-| `ensure_image(tag, ctx)` | 이미지 ID |
-| `create(image, memory, cpus, env_file)` | 없음 |
+| `ensure_image(tag, ctx)` | Image ID |
+| `create(image, memory, cpus, env_file)` | Nothing |
 | `exec(cmd, timeout, tty, workdir, container, input)` | `{exit, stdout, stderr, seconds, timeout}` |
-| `start_proxy(hosts)` / `stop_proxy()` | 없음 / 프록시 로그 문자열 |
-| `start_capture(image)` | 없음 |
-| `copy_out(container, path, dest)` | `(기록한 파일, 거부 목록)`. `oci.safe_extract`를 재사용 |
-| `destroy()` | 남은 자원 목록 |
+| `start_proxy(hosts)` / `stop_proxy()` | Nothing / proxy log string |
+| `start_capture(image)` | Nothing |
+| `copy_out(container, path, dest)` | `(written files, rejected list)`. Reuses `oci.safe_extract` |
+| `destroy()` | List of leftover resources |
 
-### 런타임별 차이 흡수
+### Handle runtime differences
 
-Docker·nerdctl에서 옵션 차이가 나오면 `oci.py`에서 `self.bin`으로 분기합니다. 미리 알려진 후보:
+If option differences show up in Docker or nerdctl, branch on `self.bin` in `oci.py`. Known candidates:
 
-- 프록시 생성 시 `--network`를 두 번 쓰는 것: Docker 25 이상, nerdctl, Podman에서 지원하는 것으로 알려져 있으나 Podman에서만 확인했습니다.
-- `info --format json`의 필드 이름: `_info()`가 Podman(`host`)과 Docker 계열(`ServerVersion`)을 나눠 읽습니다.
+- Passing `--network` twice when creating the proxy: reported to be supported by Docker 25 or later, nerdctl and Podman, but confirmed on Podman only.
+- Field names in `info --format json`: `_info()` reads Podman (`host`) and the Docker family (`ServerVersion`) separately.
 
-## 알려진 단축 구현
+## Known shortcuts
 
-`grep -rn "shortcut:" scripts images`로 목록을 볼 수 있습니다.
+List them with `grep -rn "shortcut:" scripts images`.
 
-| 위치 | 한계 | 고칠 시점 |
+| Location | Limit | When to fix |
 | --- | --- | --- |
-| `images/capture/shoot.py` | 줄을 접은 뒤에도 긴 줄이 많으면 30행을 넘겨 위쪽이 밀려 사라짐 | 스크린샷에서 자주 보이면 행 단위로 접기 |
-| `runner.py` `WORK_LIMIT_MB` | `/work` 한도는 단계가 끝난 뒤 검사 | 런타임이 볼륨 크기 제한을 지원하는지 확인 후 |
+| `images/capture/shoot.py` | "wrapped lines can still exceed maxRows and push the top off screen" | "fold by screen rows if this shows up often" |
+| `runner.py` `WORK_LIMIT_MB` | "checked with du after each step" | "switch to a hard limit once runtime volume quotas are verified" |
 
 ---
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · **개발**</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md) · **Development** · [한국어](ko/development.md)</sub>

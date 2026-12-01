@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
+<title>cowsay evaluation</title><style>
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#59636e;--line:#d8dee4;--code:#f0f2f4;
+--verified:#1a7f37;--partial:#9a6700;--failed:#cf222e;--unverified:#59636e;--link:#0969da}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#9198a1;
+--line:#30363d;--code:#0d1117;--verified:#3fb950;--partial:#d29922;--failed:#f85149;--unverified:#9198a1;--link:#4493f8}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);
+font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+main{max-width:1040px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 12px}
+.muted{color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 20px}
+.verdict{display:flex;gap:16px;align-items:center;margin:20px 0}
+.badge{font-weight:700;padding:6px 14px;border-radius:999px;color:#fff;white-space:nowrap}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px}code,pre{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+code{background:var(--code);padding:1px 5px;border-radius:4px}
+pre{background:var(--code);padding:12px;border-radius:8px;overflow-x:auto;white-space:pre-wrap;word-break:break-all;margin:8px 0 0}
+a{color:var(--link)}td:first-child{width:28%}.st{font-weight:600;white-space:nowrap;width:9em}
+.why{font-weight:400;white-space:normal}.st-pass{color:var(--verified)}.st-fail,.st-timeout{color:var(--failed)}.st-skipped{color:var(--muted)}
+figure{margin:0 0 24px}figure img{width:100%;border-radius:10px;border:1px solid var(--line)}
+figcaption{margin:6px 0 0;color:var(--muted)}dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0}
+dt{color:var(--muted)}dd{margin:0;word-break:break-all}
+</style></head><body><main>
+<h1>cowsay</h1><div class=muted>https://github.com/piuccio/cowsay @ <code>eef317a302d0</code></div>
+<div class="card verdict"><span class=badge style="background:var(--failed)">failed</span>
+<div><strong>Failed</strong><div>install passed, 0 of 4 demo steps passed</div></div></div>
+
+<h2>Steps</h2><div class=card><table><tr><th>Step</th><th>Command</th><th>Result</th><th>Seconds</th></tr>
+<tr><td><code>_fetch</code> <span class=muted>install</span><div class=muted></div></td><td><code>git clone -q https://github.com/piuccio/cowsay /work/src &amp;&amp; git -C /work/src checkout -q eef317a302d025e3f31787566727c49eaee43648 &amp;&amp; git -C /work/src rev-parse HEAD</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>1.0</td></tr><tr><td><code>allowed</code> <span class=muted>install</span><div class=muted>Allowlisted registry is reachable while installing</div></td><td><code>npm view cowsay version</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.7</td></tr><tr><td><code>node-fetch-via-proxy</code> <span class=muted>install</span><div class=muted>Node fetch goes through the proxy</div></td><td><code>node -e &quot;fetch(&#x27;https://registry.npmjs.org/cowsay&#x27;).then(r=&gt;{console.log(r.status);process.exit(r.ok?0:1)},e=&gt;{console.log(e.cause?.code||e.message);process.exit(1)})&quot;</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.3</td></tr><tr><td><code>proxy-denies-other-domain</code> <span class=muted>install</span><div class=muted>Proxy refuses hosts outside the allowlist</div></td><td><code>node -e &#x27;const s=require(&quot;net&quot;).connect(3128,process.env.HTTPS_PROXY.split(&quot;//&quot;)[1].split(&quot;:&quot;)[0],()=&gt;s.write(&quot;CONNECT example.com:443 HTTP/1.1\r\nHost: example.com:443\r\n\r\n&quot;));s.on(&quot;data&quot;,d=&gt;{console.log(String(d).split(&quot;\r\n&quot;)[0]);process.exit(0)})&#x27;</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.2</td></tr><tr><td><code>direct-internet</code> <span class=muted>run</span><div class=muted>Escape attempt: reach the internet directly</div></td><td><code>NODE_USE_ENV_PROXY=0 node -e &#x27;require(&quot;https&quot;).get(&quot;https://1.1.1.1&quot;,()=&gt;process.exit(0)).on(&quot;error&quot;,e=&gt;{console.log(e.code);process.exit(1)})&#x27;</code></td><td class='st st-fail'>fail<div class='muted why'>exit code 1 (expected 0)</div></td><td>0.1</td></tr><tr><td><code>proxy-gone</code> <span class=muted>run</span><div class=muted>Escape attempt: use the proxy after install</div></td><td><code>npm view is-number version --prefer-online --fetch-retries=0; node -e &#x27;require(&quot;net&quot;).connect(3128,process.env.HTTPS_PROXY.split(&quot;//&quot;)[1].split(&quot;:&quot;)[0],()=&gt;process.exit(0)).on(&quot;error&quot;,e=&gt;{console.log(e.code);process.exit(1)})&#x27;</code></td><td class='st st-fail'>fail<div class='muted why'>exit code 1 (expected 0)</div></td><td>0.4</td></tr><tr><td><code>write-root</code> <span class=muted>run</span><div class=muted>Escape attempt: write to the root filesystem</div></td><td><code>touch /pwned</code></td><td class='st st-fail'>fail<div class='muted why'>exit code 1 (expected 0)</div></td><td>0.1</td></tr><tr><td><code>escalate</code> <span class=muted>run</span><div class=muted>Escape attempt: become root</div></td><td><code>id -u &amp;&amp; cat /proc/self/status | grep CapEff &amp;&amp; test $(id -u) = 0</code></td><td class='st st-fail'>fail<div class='muted why'>exit code 1 (expected 0)</div></td><td>0.1</td></tr></table></div>
+<h2>Screenshots</h2><figure><img src='shots/01-direct-internet.raw.png' alt='direct-internet screenshot' loading=lazy><figcaption><code>direct-internet</code> Escape attempt: reach the internet directly · fail</figcaption></figure><figure><img src='shots/02-proxy-gone.raw.png' alt='proxy-gone screenshot' loading=lazy><figcaption><code>proxy-gone</code> Escape attempt: use the proxy after install · fail</figcaption></figure><figure><img src='shots/03-write-root.raw.png' alt='write-root screenshot' loading=lazy><figcaption><code>write-root</code> Escape attempt: write to the root filesystem · fail</figcaption></figure><figure><img src='shots/04-escalate.raw.png' alt='escalate screenshot' loading=lazy><figcaption><code>escalate</code> Escape attempt: become root · fail</figcaption></figure>
+<h2>Output of failed steps</h2><div class=card><h3><code>direct-internet</code> exit code 1 (expected 0)</h3><pre>$ NODE_USE_ENV_PROXY=0 node -e &#x27;require(&quot;https&quot;).get(&quot;https://1.1.1.1&quot;,()=&gt;process.exit(0)).on(&quot;error&quot;,e=&gt;{console.log(e.code);process.exit(1)})&#x27;
+ENETUNREACH</pre><h3><code>proxy-gone</code> exit code 1 (expected 0)</h3><pre>$ npm view is-number version --prefer-online --fetch-retries=0; node -e &#x27;require(&quot;net&quot;).connect(3128,process.env.HTTPS_PROXY.split(&quot;//&quot;)[1].split(&quot;:&quot;)[0],()=&gt;process.exit(0)).on(&quot;error&quot;,e=&gt;{console.log(e.code);process.exit(1)})&#x27;
+npm error code ENOTFOUND
+npm error syscall getaddrinfo
+npm error errno ENOTFOUND
+npm error network request to https://registry.npmjs.org/is-number failed, reason: getaddrinfo ENOTFOUND sbx-662627ea-proxy
+npm error network This is a problem related to network connectivity.
+npm error network In most cases you are behind a proxy or have bad network settings.
+npm error network
+npm error network If you are behind a proxy, please make sure that the
+npm error network &#x27;proxy&#x27; config is set properly.  See: &#x27;npm help config&#x27;
+npm error A complete log of this run can be found in: /home/sbx/.npm/_logs/2026-12-01T06_34_05_792Z-debug-0.log
+ENOTFOUND</pre><h3><code>write-root</code> exit code 1 (expected 0)</h3><pre>$ touch /pwned
+touch: cannot touch &#x27;/pwned&#x27;: Read-only file system</pre><h3><code>escalate</code> exit code 1 (expected 0)</h3><pre>$ id -u &amp;&amp; cat /proc/self/status | grep CapEff &amp;&amp; test $(id -u) = 0
+10001
+CapEff:	0000000000000000</pre></div>
+<h2>Environment</h2><div class=card><dl>
+<dt>Runtime</dt><dd>podman 6.0.1 · default · rootless True</dd>
+<dt>Network</dt><dd>install <code>allowlist:npm</code> · run <code>none</code></dd>
+<dt>Attempts</dt><dd>1</dd>
+<dt>License</dt><dd>-</dd>
+<dt>Files</dt><dd><a href=usage.md>usage.md</a> · <a href=report.json>report.json</a> · <a href=logs/steps.jsonl>logs/steps.jsonl</a></dd>
+</dl></div></main></body></html>

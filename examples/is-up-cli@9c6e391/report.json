@@ -15,7 +15,7 @@
     "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
   },
   "verdict": "failed",
-  "summary": "설치 단계 실패로 시연하지 못함",
+  "summary": "install phase failed, demo steps not run",
   "steps": [
     {
       "id": "_fetch",

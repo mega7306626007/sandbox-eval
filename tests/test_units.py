@@ -1,4 +1,4 @@
-"""런타임 없이 도는 단위 시험: python3 -m unittest discover tests"""
+"""Unit tests that need no container runtime: python3 -m unittest discover tests"""
 import copy
 import io
 import json
@@ -38,8 +38,8 @@ class PlanTest(unittest.TestCase):
         p = copy.deepcopy(GOOD)
         p["steps"] = [p["steps"][0]] + [dict(p["steps"][1], id="a")] * 6
         errors, _ = flags(p)
-        self.assertTrue(any("중복" in e for e in errors))
-        self.assertTrue(any("1~5" in e for e in errors))
+        self.assertTrue(any("unique" in e for e in errors))
+        self.assertTrue(any("1-5" in e for e in errors))
 
     def test_risk_warnings(self):
         p = copy.deepcopy(GOOD)
@@ -60,11 +60,11 @@ class PlanTest(unittest.TestCase):
         p["network"]["run"] = {"mode": "allowlist", "extra_hosts": ["isitup.org"], "profiles": ["npm"]}
         self.assertEqual(flags(p), ([], {"allow-run-hosts"}))
         self.assertEqual(P.hosts(p, ROOT, "run"), {"isitup.org", "registry.npmjs.org"})
-        self.assertNotIn("github.com", P.hosts(p, ROOT, "run"))  # 저장소 호스트는 설치 단계에만
+        self.assertNotIn("github.com", P.hosts(p, ROOT, "run"))  # the repository host is allowed only in the install phase
         p["network"]["run"] = {"mode": "allowlist"}
-        self.assertTrue(flags(p)[0])  # 허용할 도메인이 없으면 오류
+        self.assertTrue(flags(p)[0])  # error when no host is given
         p["network"]["run"] = {"mode": "none", "extra_hosts": ["isitup.org"]}
-        self.assertTrue(flags(p)[0])  # none인데 도메인을 적으면 오류
+        self.assertTrue(flags(p)[0])  # error when hosts are given with mode none
         p["network"]["run"] = {"mode": "allowlist", "extra_hosts": ["*.evil.com"]}
         self.assertTrue(flags(p)[0])
 
@@ -98,10 +98,10 @@ class VerdictTest(unittest.TestCase):
         self.assertEqual(report.verdict([st(i, "pass"), st(r, "pass"), st(r, "skipped")], []), "partial")
         self.assertEqual(report.verdict([st(i, "pass"), st(r, "fail"), st(r, "timeout")], []), "failed")
         self.assertEqual(report.verdict([st(i, "fail"), st(r, "skipped")], []), "failed")
-        self.assertEqual(report.verdict([st(i, "pass"), st(r, "pass")], ["gpu 필요"]), "unverified")
+        self.assertEqual(report.verdict([st(i, "pass"), st(r, "pass")], ["needs gpu"]), "unverified")
 
     def test_build_counts_missing_steps_as_skipped(self):
-        """중단돼 기록이 없는 시연 단계가 있으면 verified가 나오면 안 된다."""
+        """A demo step with no record (interrupted run) must not yield verified."""
         with tempfile.TemporaryDirectory() as out:
             os.makedirs(os.path.join(out, "logs"))
             with open(os.path.join(out, "plan.json"), "w") as f:
@@ -116,11 +116,11 @@ class VerdictTest(unittest.TestCase):
             self.assertEqual(report.build(out), "partial")
             with open(os.path.join(out, "usage.md"), encoding="utf-8") as f:
                 usage = f.read()
-            self.assertIn("````", usage)  # 출력 속 ``` 가 코드 블록을 깨지 않음
-            self.assertNotIn(GOOD["steps"][2]["run"] + "\n", usage.split("## 확인하지 못한 것")[0])
+            self.assertIn("````", usage)  # ``` inside output must not break the code block
+            self.assertNotIn(GOOD["steps"][2]["run"] + "\n", usage.split("## Not verified")[0])
 
     def test_report_html_escapes_tool_output(self):
-        """평가 대상 도구의 출력·명령이 요약 페이지에서 HTML로 해석되면 안 된다."""
+        """Tool output and commands must never be parsed as HTML in the summary page."""
         with tempfile.TemporaryDirectory() as out:
             os.makedirs(os.path.join(out, "logs"))
             with open(os.path.join(out, "plan.json"), "w") as f:

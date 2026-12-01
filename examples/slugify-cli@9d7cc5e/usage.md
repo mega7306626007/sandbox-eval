@@ -1,8 +1,8 @@
-# slugify-cli 사용법
+# slugify-cli usage
 
-- 저장소: https://github.com/sindresorhus/slugify-cli @ `9d7cc5e95668085d73dd4229d8bb0365f4f32144`
-- 판정: **verified** — 설치 통과, 시연 4단계 중 4단계 통과
-- 실행 환경: podman 6.0.1, 런타임 default, 네트워크 설치 `allowlist:npm,github` / 실행 `none`
+- Repository: https://github.com/sindresorhus/slugify-cli @ `9d7cc5e95668085d73dd4229d8bb0365f4f32144`
+- Verdict: **verified** — install passed, 4 of 4 demo steps passed
+- Environment: podman 6.0.1, runtime default, network install `allowlist:npm,github` / run `none`
 
 ## install
 

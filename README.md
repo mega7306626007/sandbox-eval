@@ -2,7 +2,7 @@
 
 # 🧪 sandbox-eval
 
-**GitHub 저장소를 내 PC의 격리된 컨테이너에서 직접 설치·실행해 보고<br>판정 · 사용법 · 스크린샷으로 남기는 Claude 스킬**
+**Run any GitHub repository in a locked-down container on your machine,<br>and keep a verdict, a usage guide and screenshots as proof.**
 
 ![version](https://img.shields.io/badge/version-v0.1-blue)
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)
@@ -10,42 +10,44 @@
 ![deps](https://img.shields.io/badge/dependencies-stdlib%20only-success)
 ![claude](https://img.shields.io/badge/Claude%20Code-skill-D97757)
 
-[빠른 시작](#-빠른-시작) · [스킬로 쓰기](#-claude-스킬로-쓰기) · [결과물](#-결과물) · [동작 방식](#-동작-방식) · [문서](#-문서)
+English · [한국어](README.ko.md)
+
+[Quick start](#-quick-start) · [Use it as a Claude skill](#-use-it-as-a-claude-skill) · [Output](#-output) · [How it works](#-how-it-works) · [Docs](#-docs) · [Intro page](https://spro1.github.io/sandbox-eval/)
 
 </div>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/assets/report-verified.png" alt="verified 판정 요약 페이지"></td>
-<td width="50%"><img src="docs/assets/report-failed.png" alt="failed 판정 요약 페이지"></td>
+<td width="50%"><img src="docs/assets/report-verified.png" alt="Summary page of a verified evaluation"></td>
+<td width="50%"><img src="docs/assets/report-isolation.png" alt="Summary page of the isolation test"></td>
 </tr>
 <tr>
-<td align="center"><sub>통과한 평가 · <a href="examples/python-tabulate@268615a">python-tabulate</a></sub></td>
-<td align="center"><sub>실패도 그대로 기록 · <a href="examples/is-up-cli@9c6e391">is-up-cli</a></sub></td>
+<td align="center"><sub>A passing evaluation · <a href="examples/python-tabulate@268615a">python-tabulate</a></sub></td>
+<td align="center"><sub>Isolation test: every escape attempt fails · <a href="examples/isolation-check@eef317a">isolation-check</a></sub></td>
 </tr>
 </table>
 
-## ✨ 무엇을 보장하나
+## ✨ What it guarantees
 
 | | |
 | --- | --- |
-| ✅ **직접 돌려 본 것만 "검증됨"** | 판정은 계획에 적은 기대 결과(`expect`)로만 계산합니다. 사용법 문서에는 실제로 통과한 명령만 실립니다. |
-| 🔒 **악성 저장소여도 호스트는 안전** | 비루트, capability 전부 제거, 읽기 전용 루트, 자원 제한을 겁니다. 설치 단계는 허용한 도메인으로만 나가고, 실행 단계는 기본적으로 네트워크가 끊깁니다. |
-| 🧹 **호스트에는 결과 폴더만** | 저장소는 컨테이너 안에서만 받고 실행합니다. 끝나면 컨테이너·볼륨·네트워크를 지우고, 남은 것이 없는지 다시 확인합니다. |
-| 🙋 **사람이 승인한 것만 실행** | Claude가 계획을 보여 주고 멈춥니다. 외부망 허용이나 `curl \| sh` 같은 위험 항목은 하나씩 따로 승인해야 합니다. |
+| ✅ **"Verified" means it was actually run** | The verdict is computed only from the expected results written in the plan (`expect`). The usage guide contains only commands that passed. |
+| 🔒 **Your machine stays safe, even from a malicious repo** | Non-root user, all capabilities dropped, read-only root filesystem, resource limits. Installs reach only allowlisted hosts; the demo phase has no network by default. |
+| 🧹 **Only the results folder is left behind** | The repository is cloned and run inside containers only. Containers, volumes and networks are removed afterwards, and the runner checks that nothing is left. |
+| 🙋 **Nothing runs without your approval** | Claude shows the plan and stops. Risky items such as opening the network or `curl \| sh` each need separate approval. |
 
 > [!NOTE]
-> 악성 여부를 판정하는 보안 진단 도구는 아닙니다. 성능 벤치마크도 하지 않습니다. 목적은 "이 도구를 직접 써 봤다"고 말할 근거를 남기는 것입니다.
+> This is not a malware scanner and not a benchmark. Its purpose is to give you evidence that you really ran a tool before you write about it.
 
-## 🚀 빠른 시작
+## 🚀 Quick start
 
-**필요한 것**: Python 3.10+ (표준 라이브러리만 사용), 컨테이너 런타임 하나 (Podman · nerdctl · Docker), 디스크 약 3GB
+**You need**: Python 3.10+ (standard library only), one container runtime (Podman, nerdctl or Docker), about 3 GB of disk.
 
 ```sh
 git clone https://github.com/spro1/sandbox-eval.git && cd sandbox-eval
 
-scripts/sbx detect                                  # 런타임 확인
-scripts/sbx run tests/e2e_cowsay.json --open        # 예제 평가 (첫 실행은 이미지 빌드로 몇 분)
+scripts/sbx detect                                  # check the runtime
+scripts/sbx run tests/e2e_cowsay.json --open        # sample evaluation (first run builds images)
 ```
 
 ```
@@ -54,179 +56,174 @@ scripts/sbx run tests/e2e_cowsay.json --open        # 예제 평가 (첫 실행�
 [pass   ] hello (0.2s)
 [pass   ] dragon (0.1s)
 
-판정: verified
-결과: /Users/<나>/sandbox-eval-results/cowsay@eef317a
-요약: /Users/<나>/sandbox-eval-results/cowsay@eef317a/report.html   ← 브라우저로 자동으로 열림
+verdict: verified
+results: /Users/<you>/sandbox-eval-results/cowsay@eef317a
+summary: /Users/<you>/sandbox-eval-results/cowsay@eef317a/report.html   ← opens in your browser
 ```
 
-## 🤖 Claude 스킬로 쓰기
+## 🤖 Use it as a Claude skill
 
-스킬 폴더에 연결하면 Claude Code 어디서든 쓸 수 있습니다.
+Link the folder into your skills directory and it works from any Claude Code session.
 
 ```sh
 ln -s "$PWD" ~/.claude/skills/sandbox-eval
 ```
 
-그다음 저장소 주소만 주면 됩니다.
+Then just give Claude a repository URL.
 
 ```
-> https://github.com/sindresorhus/slugify-cli 이거 샌드박스에서 직접 돌려보고 검증해줘
+> Try https://github.com/sindresorhus/slugify-cli in a sandbox and verify it works
 ```
 
 ```mermaid
 sequenceDiagram
-    actor U as 사용자
+    actor U as You
     participant C as Claude
-    participant S as sbx (샌드박스)
-    U->>C: 저장소 주소 + "검증해줘"
-    C->>C: gh api로 매니페스트·README 읽기<br/>plan.json 작성 · sbx validate
-    C-->>U: 계획 표 (명령 · 기대 결과 · 네트워크) + 위험 항목 질문
-    U->>C: "진행"
+    participant S as sbx (sandbox)
+    U->>C: repository URL + "verify it"
+    C->>C: read manifest and README with gh api<br/>write plan.json · sbx validate
+    C-->>U: plan table (commands · expected results · network) + risk questions
+    U->>C: "go"
     C->>S: sbx run --open
-    S-->>U: report.html 자동으로 열림
-    C-->>U: 판정 · 단계별 결과 · 실패 원인 · 결과 폴더 경로
+    S-->>U: report.html opens
+    C-->>U: verdict · per-step results · failure causes · results path
 ```
 
-실제 대화는 [스킬 사용 예시](docs/skill-examples.md)에 있습니다. 위험 항목 질문, 실패 보고, 비공개 저장소 처리도 함께 보여 줍니다.
+See [real conversations](docs/skill-examples.md), including risk questions, failure reports and private repositories. Korean requests work too.
 
-## 📦 결과물
+## 📦 Output
 
-어느 폴더에서 실행하든 결과는 한 곳에 모입니다.
+Wherever you run it, results land in one place.
 
 ```
 ~/sandbox-eval-results/cowsay@eef317a/
-├── report.html        요약 페이지: 판정 · 단계 표 · 스크린샷 · 실패 출력
-├── usage.md           실제로 통과한 명령만 담은 사용법
-├── shots/             단계별 터미널 스크린샷 (3200×2000)
-├── report.json        판정과 단계별 결과 (기계가 읽는 본체)
-├── plan.json          실행한 계획
+├── report.html        summary page: verdict · steps · screenshots · failure output
+├── usage.md           usage guide with only the commands that passed
+├── shots/             terminal screenshot per step (3200×2000)
+├── report.json        verdict and per-step results (machine-readable)
+├── plan.json          the plan that ran
 └── logs/              steps.jsonl · proxy.log · run.json
 ```
 
-<p align="center"><img src="examples/python-tabulate@268615a/shots/02-grid.raw.png" width="720" alt="터미널 스크린샷 예시"></p>
+<p align="center"><img src="examples/python-tabulate@268615a/shots/02-grid.raw.png" width="720" alt="Terminal screenshot example"></p>
 
-| 판정 | 조건 | 소개할 때 쓸 수 있는 표현 |
+| Verdict | Condition | Wording you may use |
 | --- | --- | --- |
-| 🟢 `verified` | 설치와 시연 단계 모두 통과 | "직접 실행해 확인" |
-| 🟡 `partial` | 설치는 통과, 시연 일부만 통과 | 통과한 기능에 한해 "직접 확인" |
-| 🔴 `failed` | 설치 실패, 또는 시연 전부 실패 | 소개하지 않거나 "설치 실패" 사실만 |
-| ⚪ `unverified` | API 키 · GPU · Docker 필요 등으로 실행하지 않음 | "공식 문서 기준"으로만 |
+| 🟢 `verified` | install and every demo step passed | "ran it and confirmed" |
+| 🟡 `partial` | install passed, some demo steps passed | "confirmed" only for the features that passed |
+| 🔴 `failed` | install failed, or every demo step failed | do not feature it, or say only that it failed |
+| ⚪ `unverified` | not run (needs an API key, GPU, Docker, …) | "according to the official docs" only |
 
-자세한 내용은 [결과물과 판정](docs/output.md)에 있습니다.
+More in [Output and verdicts](docs/output.md).
 
-## 🔧 동작 방식
+## 🔧 How it works
 
 ```mermaid
 flowchart LR
-    host["💻 호스트<br/>sbx 실행기"]
-    subgraph zone["격리 영역 · 컨테이너 런타임"]
+    host["💻 Host<br/>sbx runner"]
+    subgraph zone["Isolated zone · container runtime"]
         direction LR
-        box["📦 샌드박스<br/>비루트 · 읽기 전용 · 자원 제한"]
-        proxy["🚦 허용 목록 프록시"]
-        cap["📸 캡처<br/>네트워크 없음"]
+        box["📦 Sandbox<br/>non-root · read-only · limits"]
+        proxy["🚦 Allowlist proxy"]
+        cap["📸 Capture<br/>no network"]
     end
     reg[("🌐 npm · PyPI · GitHub")]
     out[["📁 ~/sandbox-eval-results"]]
     host -- exec --> box
-    box -- "설치 단계 (실행 단계는 기본 차단)" --> proxy
-    proxy -- 허용 도메인만 --> reg
-    box -. 기록된 출력 .-> cap
-    cap -- "tar로 꺼내 검사" --> out
+    box -- "install phase (run phase: blocked by default)" --> proxy
+    proxy -- allowlisted hosts only --> reg
+    box -. recorded output .-> cap
+    cap -- "tar, checked file by file" --> out
 ```
 
-1. 샌드박스를 외부로 나가는 길이 없는 내부 네트워크에 띄우고, 저장소를 계획의 커밋으로 고정해 받습니다.
-2. `install` 단계는 허용 목록 프록시를 거쳐 실행합니다.
-3. 프록시를 떼고 `run` 단계를 가상 터미널에서 실행합니다. 실행 중 외부 API가 필요하면 그 도메인만 열 수 있습니다.
-4. 네트워크 없는 캡처 컨테이너가 기록된 출력을 그려 스크린샷을 찍습니다.
-5. 판정을 계산하고 모든 자원을 지운 뒤, 요약 페이지를 엽니다.
+1. Start the sandbox on an internal network with no route out, and clone the repository at the commit pinned in the plan.
+2. Run `install` steps through the allowlist proxy.
+3. Remove the proxy and run `run` steps in a pseudo-terminal. If the tool needs an external API, you can open just that host.
+4. A capture container with no network renders the recorded output and takes screenshots.
+5. Compute the verdict, remove every resource, and open the summary page.
 
-**네트워크 모드**
+**Network modes**
 
 | | `none` | `allowlist` | `open` |
 | --- | --- | --- | --- |
-| 설치 단계 | — | **기본값** · 프로필 도메인 | 전체 허용 · `--allow-open` |
-| 실행 단계 | **기본값** · 차단 | 지정 도메인만 · `--allow-run-hosts` | 전체 허용 · `--allow-open` |
+| Install phase | — | **default** · profile hosts | everything · `--allow-open` |
+| Run phase | **default** · blocked | named hosts only · `--allow-run-hosts` | everything · `--allow-open` |
 
-위협 모델과 실측 결과는 [보안 모델](docs/security.md)에 있습니다.
+Threat model and measured results: [Security model](docs/security.md).
 
-## 🛠 명령
+## 🛠 Commands
 
-| 명령 | 하는 일 |
+| Command | What it does |
 | --- | --- |
-| `sbx detect` | 설치된 런타임, 버전, 루트리스 여부 |
-| `sbx validate plan.json` | 계획 검사, 위험 항목 경고 |
-| `sbx run plan.json --open` | 생성 → 받기 → 설치 → 차단 → 시연 → 캡처 → 리포트 → 삭제 → 요약 페이지 열기 |
-| `sbx report <결과 폴더> --open` | 로그로 리포트를 다시 만들어 열기 |
-| `sbx gc` | 남은 `sbx` 컨테이너·볼륨·네트워크 정리 |
+| `sbx detect` | available runtimes, versions, rootless status |
+| `sbx validate plan.json` | check a plan and flag risky items |
+| `sbx run plan.json --open` | create → fetch → install → cut network → demo → capture → report → destroy → open summary |
+| `sbx report <results folder> --open` | rebuild the report from logs and open it |
+| `sbx gc` | remove leftover `sbx` containers, volumes and networks |
 
 <details>
-<summary><b><code>sbx run</code> 옵션 전체</b></summary>
+<summary><b>All <code>sbx run</code> options</b></summary>
 
-| 옵션 | 뜻 |
+| Option | Meaning |
 | --- | --- |
-| `--backend podman\|nerdctl\|docker` | 런타임 지정 (기본: 계획 값, 없으면 자동. 루트리스 우선) |
-| `--runtime runsc\|kata` | gVisor·Kata로 격리 강화 (해당 런타임 필요) |
-| `--out <폴더>` | 결과 상위 폴더 (기본 `~/sandbox-eval-results`) |
-| `--open` | 끝나면 `report.html` 열기 (macOS `open`, Linux `xdg-open`) |
-| `--note "<내용>"` | 이번 시도에서 계획을 고친 내용. 리포트에 기록 |
-| `--env-file <파일>` | 실제 API 키 주입 (`KEY=VALUE`) |
-| `--allow-open` | 설치 또는 실행 단계 전체 외부망 허용 |
-| `--allow-run-hosts` | 실행 단계 지정 도메인 허용 |
-| `--allow-extra-hosts` | 설치 단계 프로필 밖 도메인 허용 |
-| `--allow-pipe-install` | `curl … \| sh` 형태 설치 허용 |
-| `--allow-secrets` | `--env-file` 사용 허용 |
+| `--backend podman\|nerdctl\|docker` | pick a runtime (default: the plan's, else auto; rootless first) |
+| `--runtime runsc\|kata` | stronger isolation with gVisor or Kata (must be installed) |
+| `--out <folder>` | parent folder for results (default `~/sandbox-eval-results`) |
+| `--open` | open `report.html` when done (macOS `open`, Linux `xdg-open`) |
+| `--note "<text>"` | what you changed in the plan for this attempt; recorded in the report |
+| `--env-file <file>` | inject real API keys (`KEY=VALUE`) |
+| `--allow-open` | allow all outbound traffic in the install or run phase |
+| `--allow-run-hosts` | allow named hosts in the run phase |
+| `--allow-extra-hosts` | allow hosts outside profiles in the install phase |
+| `--allow-pipe-install` | allow `curl … \| sh` style installs |
+| `--allow-secrets` | allow `--env-file` |
 
-종료 코드: `verified` 0 · `partial`/`failed` 1 · `unverified` 3 · 실행기 오류·승인 누락 2
+Exit codes: `verified` 0 · `partial`/`failed` 1 · `unverified` 3 · runner error or missing approval 2
 
 </details>
 
-## 📚 문서
+## 📚 Docs
 
-| | 문서 | 내용 |
+| | Doc | Contents |
 | --- | --- | --- |
-| 🧭 | [사용 가이드](docs/usage.md) | 설치, 스킬 연결, 결과 받기, 직접 실행, 재시도, API 키 |
-| 💬 | [스킬 사용 예시](docs/skill-examples.md) | Claude와의 실제 대화 4가지와 요청 문구 요령 |
-| 📝 | [계획 파일 작성](docs/plan.md) | `plan.json` 전체 필드, 네트워크 모드, Node·Python 예시 |
-| 📦 | [결과물과 판정](docs/output.md) | 결과 폴더, `report.html`, `report.json`, 판정 규칙 |
-| 🔒 | [보안 모델](docs/security.md) | 위협과 통제, 네트워크 단계, 실측 결과, 한계 |
-| 🩺 | [문제 해결](docs/troubleshooting.md) | 단계별 증상 → 원인 → 해결 |
-| 🧑‍💻 | [개발 가이드](docs/development.md) | 코드 구조, 시험, 이미지·프로필·런타임 추가 |
-| 🗂 | [평가 예시](examples/README.md) | 실제 평가 결과 폴더 3건 |
-| 📐 | [상세 설계](docs/design/detailed-design.md) · [구현 설계](docs/design/implementation-design.md) | 설계 배경과 결정 기록 |
+| 🧭 | [Usage guide](docs/usage.md) | setup, skill install, getting results, running by hand, retries, API keys |
+| 💬 | [Skill examples](docs/skill-examples.md) | four real conversations with Claude and request tips |
+| 📝 | [Writing a plan](docs/plan.md) | every `plan.json` field, network modes, Node and Python examples |
+| 📦 | [Output and verdicts](docs/output.md) | results folder, `report.html`, `report.json`, verdict rules |
+| 🔒 | [Security model](docs/security.md) | threats and controls, network phases, measurements, limits |
+| 🩺 | [Troubleshooting](docs/troubleshooting.md) | symptom → cause → fix, by phase |
+| 🧑‍💻 | [Development guide](docs/development.md) | code layout, tests, adding images, profiles and runtimes |
+| 🗂 | [Examples](examples/README.md) | real result folders |
+| 🗺 | [Roadmap](ROADMAP.md) | what is planned next |
 
-## 🗺 범위와 로드맵
+## 🤝 Contributing
 
-| 지금 되는 것 (v0.1) | 앞으로 |
-| --- | --- |
-| ✅ CLI 도구 평가 (Node 22, Python 3.12) | ⏳ Docker·nerdctl 실측 ([#1](https://github.com/spro1/sandbox-eval/issues/1)) |
-| ✅ 터미널 캡처, 요약 페이지 | ⏳ 웹 UI 캡처 ([#4](https://github.com/spro1/sandbox-eval/issues/4)), 카드·릴스 프리셋 ([#5](https://github.com/spro1/sandbox-eval/issues/5)) |
-| ✅ 설치·실행 단계별 네트워크 모드 | ⏳ 스킬·MCP 서버 평가 ([#10](https://github.com/spro1/sandbox-eval/issues/10)) |
-| ✅ Podman 루트리스 실측, Claude Code 스킬 실사용 검증 | ⏳ gVisor·Kata ([#11](https://github.com/spro1/sandbox-eval/issues/11)), VM 드라이버 ([#12](https://github.com/spro1/sandbox-eval/issues/12)) |
+Bug reports, evaluation results from other runtimes, and new base images or network profiles are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a sandbox escape or other security issue, follow [SECURITY.md](SECURITY.md) instead of opening a public issue.
 
 <details>
-<summary><b>저장소 구조와 시험</b></summary>
+<summary><b>Repository layout and tests</b></summary>
 
 ```
-scripts/sbx            실행기 진입점 (호스트에서 실행하는 유일한 명령)
-scripts/sbxlib/        런타임 드라이버 · 계획 검사 · 실행 · 판정과 리포트
-images/                샌드박스 기본 이미지 · 허용 목록 프록시 · 캡처 이미지
-profiles/              네트워크 허용 목록 (npm, pypi, github)
-tests/                 단위 시험 · 종단·격리 시험 계획
-examples/              실제 평가 결과 폴더
-docs/                  문서 · assets/ 이미지 · design/ 설계 기록
-SKILL.md               Claude 스킬 절차와 금지 사항
+scripts/sbx            runner entry point (the only command run on the host)
+scripts/sbxlib/        runtime driver · plan checks · runner · verdict and reports
+images/                sandbox base images · allowlist proxy · capture image
+profiles/              network allowlists (npm, pypi, github)
+tests/                 unit tests · end-to-end and isolation plans
+examples/              real result folders
+docs/                  docs · index.html intro page · assets/ · design/ notes · ko/ Korean translation
+SKILL.md               Claude skill procedure and hard rules
 ```
 
 ```sh
-python3 -m unittest discover tests                                  # 단위 시험 (런타임 불필요)
-scripts/sbx run tests/e2e_cowsay.json                               # Node 종단 → verified
-scripts/sbx run tests/e2e_python.json                               # Python 종단 → verified
-scripts/sbx run tests/e2e_isolation.json                            # 격리 → 시연 4단계 모두 차단, failed
-scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # 실행 단계 허용 목록 → verified
+python3 -m unittest discover tests                                  # unit tests (no runtime needed)
+scripts/sbx run tests/e2e_cowsay.json                               # Node end-to-end → verified
+scripts/sbx run tests/e2e_python.json                               # Python end-to-end → verified
+scripts/sbx run tests/e2e_isolation.json                            # isolation → every escape blocked, failed
+scripts/sbx run tests/e2e_run_allowlist.json --allow-run-hosts      # run-phase allowlist → verified
 ```
 
 </details>
 
 ---
 
-<sub>검증 환경: macOS arm64 · Podman 6.0.1 루트리스 · Claude Code 2.1 — 라이선스는 공개 전에 정합니다.</sub>
+<sub>Tested on macOS arm64 · Podman 6.0.1 rootless · Claude Code 2.1. License: to be decided before the first public release.</sub>

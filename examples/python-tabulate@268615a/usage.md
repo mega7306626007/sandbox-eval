@@ -1,8 +1,8 @@
-# python-tabulate 사용법
+# python-tabulate usage
 
-- 저장소: https://github.com/astanin/python-tabulate @ `268615a5c27dc40e5c22454c07b44d5c50410da0`
-- 판정: **verified** — 설치 통과, 시연 5단계 중 5단계 통과
-- 실행 환경: podman 6.0.1, 런타임 default, 네트워크 설치 `allowlist:pypi` / 실행 `none`
+- Repository: https://github.com/astanin/python-tabulate @ `268615a5c27dc40e5c22454c07b44d5c50410da0`
+- Verdict: **verified** — install passed, 5 of 5 demo steps passed
+- Environment: podman 6.0.1, runtime default, network install `allowlist:pypi` / run `none`
 
 ## install
 
@@ -11,7 +11,7 @@ $ pip install --no-cache-dir --no-warn-script-location .
 ```
 
 
-## 도움말
+## Help
 
 ```sh
 $ tabulate --help
@@ -40,7 +40,7 @@ FORMAT:
 
 ![help](shots/01-help.raw.png)
 
-## 공백으로 나뉜 텍스트를 둥근 표로
+## Whitespace-separated text to a grid
 
 ```sh
 $ printf 'item qty\nspam 42\neggs 451\n' | tabulate -1 -f rounded_grid
@@ -55,7 +55,7 @@ $ printf 'item qty\nspam 42\neggs 451\n' | tabulate -1 -f rounded_grid
 
 ![grid](shots/02-grid.raw.png)
 
-## CSV를 마크다운 표로
+## CSV to a Markdown table
 
 ```sh
 $ printf 'lang,stars\nPython,3\nRust,2\n' | tabulate -r csv -1 -f github
@@ -67,7 +67,7 @@ $ printf 'lang,stars\nPython,3\nRust,2\n' | tabulate -r csv -1 -f github
 
 ![csv-markdown](shots/03-csv-markdown.raw.png)
 
-## -F로 소수점 자릿수 맞추기
+## Fix decimal places with -F
 
 ```sh
 $ printf 'pi 3.14159265\ne 2.71828182\n' | tabulate -F .2f
@@ -79,7 +79,7 @@ e   2.72
 
 ![float](shots/04-float.raw.png)
 
-## -o로 HTML 파일 저장
+## Save an HTML file with -o
 
 ```sh
 $ printf 'a b\n1 2\n' | tabulate -1 -f html -o table.html && cat table.html

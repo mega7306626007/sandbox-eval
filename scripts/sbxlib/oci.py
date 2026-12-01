@@ -1,4 +1,4 @@
-"""docker · podman · nerdctl 공용 드라이버. 실행 파일 이름만 바꿔 같은 인자로 호출한다."""
+"""Shared driver for docker, podman and nerdctl: same arguments, only the executable name changes."""
 import hashlib
 import io
 import json
@@ -11,7 +11,7 @@ import time
 
 ORDER = ("podman", "nerdctl", "docker")
 ARCH = {"x86_64": "amd64", "amd64": "amd64", "aarch64": "arm64", "arm64": "arm64"}
-# 런타임 CLI가 VM·소켓을 찾는 데 필요한 변수만 넘긴다. 컨테이너에는 아무것도 넘어가지 않는다.
+# Only the variables the runtime CLI needs to find its VM or socket. Nothing reaches the container.
 ENV_KEEP = ("PATH", "HOME", "USER", "LOGNAME", "TMPDIR", "LANG")
 ENV_PREFIX = ("XDG_", "DOCKER_", "CONTAINER_", "CONTAINERD_")
 
@@ -33,7 +33,7 @@ def call(bin, args, input=None, timeout=None, check=True):
     p = subprocess.run([bin, *args], input=input, capture_output=True, timeout=timeout, env=_env())
     if check and p.returncode != 0:
         msg = p.stderr.decode("utf-8", "replace").strip()[-800:]
-        raise SbxError(f"{bin} {' '.join(args[:2])} 실패: {msg}")
+        raise SbxError(f"{bin} {' '.join(args[:2])} failed: {msg}")
     return p
 
 
@@ -65,12 +65,12 @@ def select(name="auto"):
     if name != "auto":
         found = [f for f in found if f["backend"] == name]
     if not found:
-        raise SbxError(f"쓸 수 있는 컨테이너 런타임이 없음 (요청: {name})")
-    return sorted(found, key=lambda f: not f["rootless"])[0]  # 정렬은 안정적이라 ORDER 순서 유지
+        raise SbxError(f"no usable container runtime (requested: {name})")
+    return sorted(found, key=lambda f: not f["rootless"])[0]  # sort is stable, so ORDER is kept
 
 
 def safe_extract(data, dest):
-    """tar 바이트에서 허용된 일반 파일만 dest에 평평하게 쓴다. (기록한 이름, 거부 목록) 반환."""
+    """Write only allowed regular files from tar bytes into dest (flattened). Returns (written names, rejected list)."""
     os.makedirs(dest, exist_ok=True)
     written, rejected, total = [], [], 0
     with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tf:
@@ -79,17 +79,17 @@ def safe_extract(data, dest):
                 continue
             base, body, why = os.path.basename(m.name), b"", None
             if not m.isreg():
-                why = "일반 파일 아님"
+                why = "not a regular file"
             elif m.name.startswith("/") or ".." in m.name.split("/"):
-                why = "경로 이탈"
+                why = "path escapes the folder"
             elif os.path.splitext(base)[1].lower() not in ALLOWED_EXT:
-                why = "허용되지 않은 확장자"
+                why = "extension not allowed"
             elif m.size > MAX_FILE or total + m.size > MAX_TOTAL:
-                why = "크기 초과"
+                why = "too large"
             else:
                 body = tf.extractfile(m).read()
                 if base.lower().endswith(".png") and not body.startswith(PNG_SIG):
-                    why = "PNG 형식 아님"
+                    why = "not a PNG"
             if why:
                 rejected.append({"name": m.name, "reason": why})
                 continue
@@ -122,7 +122,7 @@ def gc(bin):
 
 
 def context_tag(name, ctx):
-    """이미지 폴더 내용의 해시를 태그로 쓴다. 파일을 고치면 자동으로 다시 빌드된다."""
+    """Tag images with a hash of their folder, so editing a file triggers a rebuild."""
     h = hashlib.sha256()
     for f in sorted(os.listdir(ctx)):
         h.update(f.encode())
@@ -146,7 +146,7 @@ class Sandbox:
 
     def ensure_image(self, tag, ctx):
         if self._c("image", "inspect", tag, check=False).returncode != 0:
-            print(f"이미지 빌드: {tag}", flush=True)
+            print(f"building image: {tag}", flush=True)
             self._c("build", "--platform", f"linux/{self.arch}", "-t", tag, ctx, timeout=3600)
         return self._c("image", "inspect", "--format", "{{.Id}}", tag).stdout.decode().strip()
 
@@ -169,10 +169,10 @@ class Sandbox:
         env = {"HOME": "/home/sbx", "USER": "sbx", "PATH": SANDBOX_PATH, "PS1": r"sbx@sandbox:\w$ ",
                "HTTP_PROXY": proxy, "HTTPS_PROXY": proxy, "http_proxy": proxy, "https_proxy": proxy,
                "npm_config_prefix": "/work/.global", "PIP_USER": "1", "PYTHONUSERBASE": "/work/.global",
-               "NODE_USE_ENV_PROXY": "1",  # Node 내장 fetch·http가 HTTPS_PROXY를 따르게 함
-               "NODE_OPTIONS": "--disable-warning=UNDICI-EHPA"}  # 위 설정의 실험 기능 경고가 모든 출력에 섞이지 않게
+               "NODE_USE_ENV_PROXY": "1",  # make built-in Node fetch/http honor HTTPS_PROXY
+               "NODE_OPTIONS": "--disable-warning=UNDICI-EHPA"}  # keep the experimental-feature warning out of every output
         envargs = [x for k, v in env.items() for x in ("-e", f"{k}={v}")]
-        if env_file:  # 파일 경로로 넘겨 키 값이 호스트 프로세스 목록에 보이지 않게 한다
+        if env_file:  # pass a path so key values never appear in the host process list
             envargs += ["--env-file", env_file]
         self._c("run", "-d", "--name", self.box, *self._harden(memory, cpus), "--network", self.net_int,
                 "-v", f"{self.vol}:/work", "-w", "/work", *envargs, image, "sleep", "infinity")
@@ -182,7 +182,7 @@ class Sandbox:
         a = ["exec"]
         if tty:
             a += ["-t", "-e", "TERM=xterm-256color", "-e", "FORCE_COLOR=1"]
-            cmd = f"stty cols {size[0]} rows {size[1]} 2>/dev/null; {cmd}"  # exec -t는 폭을 0으로 잡는다
+            cmd = f"stty cols {size[0]} rows {size[1]} 2>/dev/null; {cmd}"  # exec -t reports width 0 otherwise
         if input is not None:
             a.append("-i")
         if workdir:
@@ -192,7 +192,7 @@ class Sandbox:
         try:
             p = self._c(*a, input=input, timeout=timeout + 30, check=False)
         except subprocess.TimeoutExpired:
-            return {"exit": 137, "stdout": "", "stderr": "호스트 측 제한 시간 초과",
+            return {"exit": 137, "stdout": "", "stderr": "host-side timeout",
                     "seconds": round(time.monotonic() - t0, 1), "timeout": True}
         sec = round(time.monotonic() - t0, 1)
         return {"exit": p.returncode, "stdout": p.stdout.decode("utf-8", "replace"),
@@ -200,7 +200,7 @@ class Sandbox:
                 "timeout": p.returncode == 137 and sec >= timeout - 1}
 
     def start_proxy(self, hosts):
-        """hosts가 '*'이면 필터 없는 프록시(open 모드). 샌드박스는 어떤 모드에서도 외부망에 직접 붙지 않는다."""
+        """hosts == '*' starts an unfiltered proxy (open mode). The sandbox never joins an external network directly."""
         allow = "*" if hosts == "*" else " ".join(sorted(set(hosts)))
         self._c("run", "-d", "--name", self.proxy, "--platform", f"linux/{self.arch}",
                 "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
@@ -211,7 +211,7 @@ class Sandbox:
             if self._c("exec", self.proxy, "nc", "-z", "127.0.0.1", "3128", check=False).returncode == 0:
                 return
             time.sleep(0.5)
-        raise SbxError("프록시가 뜨지 않음: " + self.stop_proxy()[-500:])
+        raise SbxError("proxy did not start: " + self.stop_proxy()[-500:])
 
     def stop_proxy(self):
         p = self._c("logs", self.proxy, check=False)

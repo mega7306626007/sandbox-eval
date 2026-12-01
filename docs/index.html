@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sandbox-eval</title>
+<meta name="description" content="Run any GitHub repository in a locked-down container on your machine, and keep a verdict, a usage guide and screenshots as proof. A Claude Code skill.">
+<style>
+:root{
+  --bg:#fbfbfa;--surface:#ffffff;--fg:#1d2127;--muted:#5d6672;--line:#e4e6ea;--accent:#c4552f;--accent-soft:#fbeee8;
+  --code-bg:#0f1419;--code-fg:#e6edf3;--green:#1a7f37;--red:#cf222e;--amber:#9a6700;--grey:#6e7781;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0d1014;--surface:#151a20;--fg:#e8ecf0;--muted:#9aa4ae;--line:#262d36;--accent:#ef7d57;--accent-soft:#2a1b15;
+  --code-bg:#0a0d10;--green:#3fb950;--red:#f85149;--amber:#d29922;--grey:#8b949e;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.35);
+}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+code,pre{font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:20px 0}
+nav .brand{font-weight:700;color:var(--fg);font-size:17px}
+nav .links a{color:var(--muted);margin-left:20px;font-size:15px}
+.hero>*,.two>*,.shots>*{min-width:0}
+.hero{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;padding:56px 0 72px}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--accent);background:var(--accent-soft);padding:4px 10px;border-radius:999px;margin-bottom:18px}
+h1{font-size:46px;line-height:1.1;letter-spacing:-.02em;margin:0 0 18px}
+.lede{font-size:19px;color:var(--muted);margin:0 0 28px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:11px 18px;border-radius:10px;font-weight:600;font-size:15px}
+.btn.primary{background:var(--accent);color:#fff}.btn.primary:hover{text-decoration:none;filter:brightness(1.05)}
+.btn.ghost{border:1px solid var(--line);color:var(--fg);background:var(--surface)}.btn.ghost:hover{text-decoration:none;border-color:var(--muted)}
+.term{background:var(--code-bg);color:var(--code-fg);border-radius:14px;box-shadow:var(--shadow);overflow:hidden}
+.term .bar{display:flex;gap:7px;padding:12px 14px}.term .bar i{width:11px;height:11px;border-radius:50%;display:block}
+.term pre{margin:0;padding:6px 20px 22px;overflow-x:auto;white-space:pre}
+.p{color:#7ee787}.d{color:#8b949e}.ok{color:#3fb950}.bad{color:#f85149}.hl{color:#ffa657}
+section{padding:64px 0;border-top:1px solid var(--line)}
+h2{font-size:30px;letter-spacing:-.01em;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 32px;max-width:40em}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.card h3{margin:10px 0 6px;font-size:17px}.card p{margin:0;color:var(--muted);font-size:15px}
+.icon{font-size:24px}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(5,1fr);gap:14px;list-style:none;padding:0;margin:0}
+.steps li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;font-size:15px;color:var(--muted)}
+.steps li::before{counter-increment:s;content:counter(s);display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-weight:700;margin-bottom:10px}
+.steps b{display:block;color:var(--fg);margin-bottom:4px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+figure{margin:0}figure img{width:100%;border-radius:12px;border:1px solid var(--line);box-shadow:var(--shadow);display:block}
+figcaption{color:var(--muted);font-size:14px;margin-top:10px;text-align:center}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+tr:last-child td{border-bottom:0}th{color:var(--muted);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.pill{display:inline-block;font:600 13px/1 ui-monospace,Menlo,monospace;padding:5px 9px;border-radius:999px;color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.code{background:var(--code-bg);color:var(--code-fg);border-radius:12px;padding:18px 20px;overflow-x:auto;margin:0}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+.net td:first-child{font-weight:600}
+footer{border-top:1px solid var(--line);padding:36px 0 56px;color:var(--muted);font-size:14px}
+footer .cols{display:flex;gap:40px;flex-wrap:wrap}footer h4{margin:0 0 8px;color:var(--fg);font-size:14px}
+footer a{display:block;color:var(--muted);margin:4px 0}
+@media (max-width:900px){
+  table{display:block;overflow-x:auto;white-space:nowrap}
+  .hero{grid-template-columns:1fr;gap:32px;padding:32px 0 48px}h1{font-size:36px}
+  .grid{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.shots,.two{grid-template-columns:1fr}
+  nav .links a:not(:last-child){display:none}
+}
+@media (max-width:520px){.grid,.steps{grid-template-columns:1fr}h1{font-size:31px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav>
+  <span class="brand">🧪 sandbox-eval</span>
+  <span class="links">
+    <a href="#how">How it works</a><a href="#output">Output</a><a href="#start">Get started</a>
+    <a href="https://github.com/spro1/sandbox-eval">GitHub</a>
+  </span>
+</nav>
+
+<header class="hero">
+  <div>
+    <span class="eyebrow">Claude Code skill · open source</span>
+    <h1>Say “I ran it” —<br>and have proof.</h1>
+    <p class="lede">sandbox-eval installs and runs any GitHub repository inside a locked-down container on your own machine, then leaves a verdict, a usage guide and screenshots. Nothing runs on your host. Nothing runs without your approval.</p>
+    <div class="cta">
+      <a class="btn primary" href="#start">Get started</a>
+      <a class="btn ghost" href="https://github.com/spro1/sandbox-eval">View on GitHub</a>
+    </div>
+  </div>
+  <div class="term" aria-label="Example run">
+    <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+<pre><span class="p">$</span> scripts/sbx run tests/e2e_python.json --open
+<span class="ok">[pass   ]</span> _fetch (1.1s)
+<span class="ok">[pass   ]</span> install (4.7s)
+<span class="ok">[pass   ]</span> help (0.4s)
+<span class="ok">[pass   ]</span> grid (0.4s)
+<span class="ok">[pass   ]</span> csv-markdown (0.3s)
+<span class="ok">[pass   ]</span> float (0.3s)
+<span class="ok">[pass   ]</span> html-file (0.3s)
+
+verdict: <span class="ok">verified</span>
+results: ~/sandbox-eval-results/python-tabulate@268615a
+summary: <span class="hl">…/report.html</span> <span class="d"># opens in your browser</span></pre>
+  </div>
+</header>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Built for evidence, not impressions</h2>
+    <p class="sub">The verdict comes from expected results you can read in the plan. If something could not be run, the report says so.</p>
+    <div class="grid">
+      <div class="card"><span class="icon">✅</span><h3>Verified means run</h3><p>Each demo step has an expected exit code, output or file. The usage guide lists only commands that passed.</p></div>
+      <div class="card"><span class="icon">🔒</span><h3>Locked down</h3><p>Non-root, no capabilities, read-only root, resource limits. Installs reach allowlisted hosts only; demos run offline by default.</p></div>
+      <div class="card"><span class="icon">🧹</span><h3>Leaves nothing behind</h3><p>The repository never touches your disk. Containers, volumes and networks are removed and checked afterwards.</p></div>
+      <div class="card"><span class="icon">🙋</span><h3>You approve first</h3><p>Claude shows the plan and stops. Opening the network or piping a script into a shell needs its own yes.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <p class="sub">Claude decides what to run. A small runner with no dependencies executes it, only inside containers.</p>
+    <ol class="steps">
+      <li><b>Read</b>Claude reads the manifest and README remotely and pins a commit.</li>
+      <li><b>Plan</b>It writes <code>plan.json</code>: install steps, demo steps, expected results, network.</li>
+      <li><b>Approve</b>You see the plan and every risky item. Nothing runs until you say go.</li>
+      <li><b>Run</b>Install through an allowlist proxy, then cut the network and run the demos.</li>
+      <li><b>Prove</b>Screenshots, verdict and a summary page land in one folder. Everything else is deleted.</li>
+    </ol>
+    <div style="height:28px"></div>
+    <table class="net">
+      <tr><th>Network</th><th>none</th><th>allowlist</th><th>open</th></tr>
+      <tr><td>Install phase</td><td>—</td><td><b>default</b> · package registries in profiles</td><td>everything · <code>--allow-open</code></td></tr>
+      <tr><td>Run phase</td><td><b>default</b> · blocked</td><td>named hosts only · <code>--allow-run-hosts</code></td><td>everything · <code>--allow-open</code></td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="output">
+  <div class="wrap">
+    <h2>What you get</h2>
+    <p class="sub">A summary page opens when the run ends. Failures are kept, not hidden — the isolation test below fails on purpose because every escape attempt is blocked.</p>
+    <div class="shots">
+      <figure><img src="assets/report-verified.png" alt="Summary page of a verified evaluation" loading="lazy"><figcaption>A passing evaluation of python-tabulate</figcaption></figure>
+      <figure><img src="assets/report-isolation.png" alt="Summary page of the isolation test" loading="lazy"><figcaption>Isolation test: internet, proxy, root filesystem and root user all blocked</figcaption></figure>
+    </div>
+    <div style="height:32px"></div>
+    <table>
+      <tr><th>Verdict</th><th>When</th><th>What you can say</th></tr>
+      <tr><td><span class="pill" style="background:var(--green)">verified</span></td><td>Install and every demo step passed</td><td>“Ran it and confirmed”</td></tr>
+      <tr><td><span class="pill" style="background:var(--amber)">partial</span></td><td>Install passed, some demos passed</td><td>“Confirmed” for the passing features only</td></tr>
+      <tr><td><span class="pill" style="background:var(--red)">failed</span></td><td>Install failed, or every demo failed</td><td>Don’t feature it, or say it failed</td></tr>
+      <tr><td><span class="pill" style="background:var(--grey)">unverified</span></td><td>Not run: needs a key, GPU or Docker</td><td>“According to the official docs”</td></tr>
+    </table>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2>Get started</h2>
+    <p class="sub">You need Python 3.10+ and one container runtime: Podman, nerdctl or Docker. No Python packages to install.</p>
+    <div class="two">
+      <div>
+        <h3>Use it as a Claude skill</h3>
+<pre class="code">git clone https://github.com/spro1/sandbox-eval.git
+ln -s "$PWD/sandbox-eval" ~/.claude/skills/sandbox-eval</pre>
+<pre class="code" style="margin-top:12px"><span class="d">&gt;</span> Try https://github.com/sindresorhus/slugify-cli
+  in a sandbox and verify it works</pre>
+        <p class="note">Works in Korean too: “이 저장소 샌드박스에서 직접 돌려보고 검증해줘”. See <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/skill-examples.md">real conversations</a>.</p>
+      </div>
+      <div>
+        <h3>Or run it by hand</h3>
+<pre class="code">cd sandbox-eval
+scripts/sbx detect
+scripts/sbx validate tests/e2e_cowsay.json
+scripts/sbx run tests/e2e_cowsay.json --open</pre>
+        <p class="note">Write your own plan with the <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/plan.md">plan reference</a>. Results go to <code>~/sandbox-eval-results/</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap cols">
+    <div><h4>Docs</h4>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/usage.md">Usage guide</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/plan.md">Writing a plan</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/output.md">Output and verdicts</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/security.md">Security model</a></div>
+    <div><h4>Project</h4>
+      <a href="https://github.com/spro1/sandbox-eval">GitHub</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/ROADMAP.md">Roadmap</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/CONTRIBUTING.md">Contributing</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/SECURITY.md">Report a vulnerability</a></div>
+    <div><h4>한국어</h4>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/README.ko.md">README (한국어)</a>
+      <a href="https://github.com/spro1/sandbox-eval/blob/main/docs/ko/usage.md">사용 가이드</a></div>
+    <div style="margin-left:auto;align-self:end">Not a malware scanner — a way to show you actually ran it.</div>
+  </div>
+</footer>
+</body>
+</html>

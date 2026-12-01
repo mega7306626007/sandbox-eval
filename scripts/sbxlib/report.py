@@ -1,4 +1,4 @@
-"""steps.jsonl + run.json → report.json, usage.md. 판정은 expect 결과로만 계산한다."""
+"""steps.jsonl + run.json -> report.json, usage.md, report.html. The verdict comes only from expect results."""
 import html
 import json
 import os
@@ -25,7 +25,7 @@ def last_attempt(out):
 
 
 def verdict(steps, unverified):
-    """steps: [{phase, status}] — 계획의 모든 단계(기록 없으면 skipped)."""
+    """steps: [{phase, status}] for every planned step (skipped when there is no record)."""
     if unverified:
         return "unverified"
     inst = [s for s in steps if s["phase"] == "install"]
@@ -69,7 +69,7 @@ def build(out):
     shots_dir = os.path.join(out, "shots")
     shots = sorted(os.listdir(shots_dir)) if os.path.isdir(shots_dir) else []
 
-    order = [{"id": "_fetch", "phase": "install", "run": "(저장소 받기)"}] + plan["steps"]
+    order = [{"id": "_fetch", "phase": "install", "run": "(fetch repository)"}] + plan["steps"]
     steps = []
     for s in order:
         r = recs.get(s["id"], {})
@@ -90,11 +90,11 @@ def build(out):
     run = [s for s in steps if s["phase"] == "run"]
     n_pass = sum(s["status"] == "pass" for s in run)
     if v == "unverified":
-        summary = "실행하지 않음: " + ", ".join(unverified)
+        summary = "not run: " + ", ".join(unverified)
     elif any(s["status"] != "pass" for s in steps if s["phase"] == "install"):
-        summary = "설치 단계 실패로 시연하지 못함"
+        summary = "install phase failed, demo steps not run"
     else:
-        summary = f"설치 통과, 시연 {len(run)}단계 중 {n_pass}단계 통과"
+        summary = f"install passed, {n_pass} of {len(run)} demo steps passed"
 
     src = plan["source"]
     net = plan.get("network") or {}
@@ -128,15 +128,15 @@ def build(out):
 
 
 def usage(plan, report, recs):
-    """실제로 통과한 명령만 싣는다."""
+    """Only commands that actually passed go in."""
     src = report["source"]
     name = src["repo"].rstrip("/").rsplit("/", 1)[-1]
     env = report["environment"] or {}
-    lines = [f"# {name} 사용법", "",
-             f"- 저장소: {src['repo']} @ `{src['commit']}`",
-             f"- 판정: **{report['verdict']}** — {report['summary']}",
-             f"- 실행 환경: {env.get('backend', '-')} {env.get('version', '')}, 런타임 {env.get('runtime', '-')}, "
-             f"네트워크 설치 `{report['network']['install']}` / 실행 `{report['network']['run']}`", ""]
+    lines = [f"# {name} usage", "",
+             f"- Repository: {src['repo']} @ `{src['commit']}`",
+             f"- Verdict: **{report['verdict']}** — {report['summary']}",
+             f"- Environment: {env.get('backend', '-')} {env.get('version', '')}, runtime {env.get('runtime', '-')}, "
+             f"network install `{report['network']['install']}` / run `{report['network']['run']}`", ""]
     by_id = {s["id"]: s for s in report["steps"]}
     for s in plan["steps"]:
         st, r = by_id[s["id"]], recs.get(s["id"])
@@ -153,7 +153,7 @@ def usage(plan, report, recs):
         lines.append("")
     bad = [s for s in report["steps"] if s["status"] != "pass"]
     if bad or report["unverified"]:
-        lines += ["## 확인하지 못한 것", ""]
+        lines += ["## Not verified", ""]
         lines += [f"- {u}" for u in report["unverified"]]
         for s in bad:
             r = recs.get(s["id"])
@@ -166,7 +166,7 @@ def usage(plan, report, recs):
 
 
 def open_page(out):
-    """macOS open, Linux xdg-open. 열지 못해도 실행 결과에는 영향 없음."""
+    """macOS open, Linux xdg-open. Failing to open does not affect the result."""
     import shutil
     import subprocess
     opener = shutil.which("open") or shutil.which("xdg-open")
@@ -174,12 +174,12 @@ def open_page(out):
     if opener:
         subprocess.run([opener, path], check=False)
     else:
-        print("열기 명령을 찾지 못함:", path)
+        print("no open command found:", path)
 
 
-VERDICT_LABEL = {"verified": "직접 실행해 확인", "partial": "일부 기능만 확인", "failed": "실행 실패",
-                 "unverified": "실행하지 않음"}
-STATUS_LABEL = {"pass": "통과", "fail": "실패", "timeout": "시간 초과", "skipped": "건너뜀"}
+VERDICT_LABEL = {"verified": "Verified by running it", "partial": "Partly verified", "failed": "Failed",
+                 "unverified": "Not run"}
+STATUS_LABEL = {"pass": "pass", "fail": "fail", "timeout": "timeout", "skipped": "skipped"}
 
 CSS = """
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#59636e;--line:#d8dee4;--code:#f0f2f4;
@@ -206,20 +206,20 @@ dt{color:var(--muted)}dd{margin:0;word-break:break-all}
 
 
 def page(plan, report, recs):
-    """요약 페이지. 출력은 평가 대상 도구가 만든 신뢰할 수 없는 글이므로 전부 이스케이프하고 스크립트는 넣지 않는다."""
+    """Summary page. Tool output is untrusted, so everything is escaped and the page has no scripts."""
     e = html.escape
     src, env, v = report["source"], report["environment"] or {}, report["verdict"]
     name = src["repo"].rstrip("/").rsplit("/", 1)[-1]
     by_plan = {s["id"]: s for s in plan["steps"]}
     rows = []
     for s in report["steps"]:
-        cmd = by_plan.get(s["id"], {}).get("run") or (recs.get(s["id"]) or {}).get("cmd") or "저장소 받기"
+        cmd = by_plan.get(s["id"], {}).get("run") or (recs.get(s["id"]) or {}).get("cmd") or "fetch repository"
         why = "; ".join(s.get("reasons", []))
         rows.append(f"<tr><td><code>{e(s['id'])}</code> <span class=muted>{e(s['phase'])}</span>"
                     f"<div class=muted>{e(s.get('caption', ''))}</div></td><td><code>{e(cmd)}</code></td>"
                     f"<td class='st st-{e(s['status'])}'>{e(STATUS_LABEL.get(s['status'], s['status']))}"
                     f"<div class='muted why'>{e(why)}</div></td><td>{e(str(s.get('seconds', '')))}</td></tr>")
-    shots = [f"<figure><img src='{e(p)}' alt='{e(s['id'])} 스크린샷' loading=lazy>"
+    shots = [f"<figure><img src='{e(p)}' alt='{e(s['id'])} screenshot' loading=lazy>"
              f"<figcaption><code>{e(s['id'])}</code> {e(s.get('caption', ''))} · "
              f"{e(STATUS_LABEL.get(s['status'], s['status']))}</figcaption></figure>"
              for s in report["steps"] for p in s.get("shots", [])]
@@ -231,31 +231,31 @@ def page(plan, report, recs):
             bad.append(f"<h3><code>{e(s['id'])}</code> {e('; '.join(s.get('reasons', [])))}</h3>"
                        f"<pre>$ {e(r['cmd'])}\n{e(tail)}</pre>")
     notes = [e(u) for u in report["unverified"]]
-    for key, label in (("error", "실행기 오류"), ("capture_error", "캡처 오류")):
+    for key, label in (("error", "Runner error"), ("capture_error", "Capture error")):
         if report.get(key):
             notes.append(f"{label}: {e(report[key])}")
     if report.get("interrupted"):
-        notes.append("중간에 중단됨")
+        notes.append("Interrupted")
     if report["cleanup"] and report["cleanup"].get("leftovers"):
-        notes.append("정리되지 않은 자원: " + e(", ".join(report["cleanup"]["leftovers"])))
-    changes = "".join(f"<li>{e(str(c.get('attempt')))}회차: {e(c.get('note', ''))}</li>" for c in report["plan_changes"])
+        notes.append("Leftover resources: " + e(", ".join(report["cleanup"]["leftovers"])))
+    changes = "".join(f"<li>attempt {e(str(c.get('attempt')))}: {e(c.get('note', ''))}</li>" for c in report["plan_changes"])
     return f"""<!doctype html>
-<html lang=ko><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
-<title>{e(name)} 평가 결과</title><style>{CSS}</style></head><body><main>
+<title>{e(name)} evaluation</title><style>{CSS}</style></head><body><main>
 <h1>{e(name)}</h1><div class=muted>{e(src['repo'])} @ <code>{e(src['commit'][:12])}</code></div>
 <div class="card verdict"><span class=badge style="background:var(--{e(v)})">{e(v)}</span>
 <div><strong>{e(VERDICT_LABEL.get(v, v))}</strong><div>{e(report['summary'])}</div></div></div>
 {"<div class=card><ul>" + "".join(f"<li>{n}</li>" for n in notes) + "</ul></div>" if notes else ""}
-<h2>단계</h2><div class=card><table><tr><th>단계</th><th>명령</th><th>결과</th><th>초</th></tr>
+<h2>Steps</h2><div class=card><table><tr><th>Step</th><th>Command</th><th>Result</th><th>Seconds</th></tr>
 {"".join(rows)}</table></div>
-{"<h2>스크린샷</h2>" + "".join(shots) if shots else ""}
-{"<h2>실패한 단계 출력</h2><div class=card>" + "".join(bad) + "</div>" if bad else ""}
-<h2>실행 환경</h2><div class=card><dl>
-<dt>런타임</dt><dd>{e(str(env.get('backend', '-')))} {e(str(env.get('version', '')))} · {e(str(env.get('runtime', '-')))} · 루트리스 {e(str(env.get('rootless', '-')))}</dd>
-<dt>네트워크</dt><dd>설치 <code>{e(report['network']['install'])}</code> · 실행 <code>{e(report['network']['run'])}</code></dd>
-<dt>시도</dt><dd>{e(str(report['attempts']))}회{"<ul>" + changes + "</ul>" if changes else ""}</dd>
-<dt>라이선스</dt><dd>{e(str(src.get('license') or '-'))}</dd>
-<dt>파일</dt><dd><a href=usage.md>usage.md</a> · <a href=report.json>report.json</a> · <a href=logs/steps.jsonl>logs/steps.jsonl</a></dd>
+{"<h2>Screenshots</h2>" + "".join(shots) if shots else ""}
+{"<h2>Output of failed steps</h2><div class=card>" + "".join(bad) + "</div>" if bad else ""}
+<h2>Environment</h2><div class=card><dl>
+<dt>Runtime</dt><dd>{e(str(env.get('backend', '-')))} {e(str(env.get('version', '')))} · {e(str(env.get('runtime', '-')))} · rootless {e(str(env.get('rootless', '-')))}</dd>
+<dt>Network</dt><dd>install <code>{e(report['network']['install'])}</code> · run <code>{e(report['network']['run'])}</code></dd>
+<dt>Attempts</dt><dd>{e(str(report['attempts']))}{"<ul>" + changes + "</ul>" if changes else ""}</dd>
+<dt>License</dt><dd>{e(str(src.get('license') or '-'))}</dd>
+<dt>Files</dt><dd><a href=usage.md>usage.md</a> · <a href=report.json>report.json</a> · <a href=logs/steps.jsonl>logs/steps.jsonl</a></dd>
 </dl></div></main></body></html>
 """

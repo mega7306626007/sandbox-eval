@@ -11,18 +11,58 @@
     "backend": "auto",
     "runtime": "default",
     "image": "base-node",
-    "limits": { "cpus": 2, "memory": "2g", "timeout_total": "15m" }
+    "limits": {
+      "cpus": 2,
+      "memory": "2g",
+      "timeout_total": "15m"
+    }
   },
   "network": {
-    "install": { "mode": "allowlist", "profiles": ["npm", "github"] },
-    "run": { "mode": "none" }
+    "install": {
+      "mode": "allowlist",
+      "profiles": [
+        "npm",
+        "github"
+      ]
+    },
+    "run": {
+      "mode": "none"
+    }
   },
   "steps": [
-    { "id": "install", "phase": "install", "run": "npm install --no-audit --no-fund && npm install -g .", "timeout": "5m" },
-    { "id": "hello", "phase": "run", "run": "cowsay hello", "capture": "terminal",
-      "caption": "기본 사용: 소가 말하게 하기", "expect": { "exit": 0, "stdout_contains": "hello" } },
-    { "id": "dragon", "phase": "run", "run": "cowsay -f dragon 샌드박스에서 실행 중", "capture": "terminal",
-      "caption": "-f 옵션으로 캐릭터 바꾸기", "expect": { "exit": 0, "stdout_contains": "샌드박스" } }
+    {
+      "id": "install",
+      "phase": "install",
+      "run": "npm install --no-audit --no-fund && npm install -g .",
+      "timeout": "5m"
+    },
+    {
+      "id": "hello",
+      "phase": "run",
+      "run": "cowsay hello",
+      "capture": "terminal",
+      "caption": "Basic use: make the cow talk",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "hello"
+      }
+    },
+    {
+      "id": "dragon",
+      "phase": "run",
+      "run": "cowsay -f dragon 샌드박스에서 실행 중",
+      "capture": "terminal",
+      "caption": "Switch characters with -f",
+      "expect": {
+        "exit": 0,
+        "stdout_contains": "샌드박스"
+      }
+    }
   ],
-  "capture": { "presets": ["raw"], "theme": "dark" }
+  "capture": {
+    "presets": [
+      "raw"
+    ],
+    "theme": "dark"
+  }
 }

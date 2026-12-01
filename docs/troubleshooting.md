@@ -1,12 +1,12 @@
-# 🩺 문제 해결
+# 🩺 Troubleshooting
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · **문제 해결** · [개발](development.md)</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · [Security](security.md) · **Troubleshooting** · [Development](development.md) · [한국어](ko/troubleshooting.md)</sub>
 
-실패하면 먼저 `report.html`의 "실패한 단계 출력"을 봅니다. 더 자세히 보려면 두 곳을 봅니다.
+When something fails, first look at "Output of failed steps" in `report.html`. For more detail, look in two places.
 
 ```sh
-# 실패한 단계의 이유와 출력 끝부분
-cd ~/sandbox-eval-results/<폴더>
+# Reasons and output tail of failed steps
+cd ~/sandbox-eval-results/<folder>
 python3 -c "
 import json
 for l in open('logs/steps.jsonl'):
@@ -14,72 +14,72 @@ for l in open('logs/steps.jsonl'):
     if r['status'] != 'pass':
         print('#', r['attempt'], r['id'], r['reasons']); print((r['stdout'] + r['stderr'])[-1500:])"
 
-# 프록시가 막은 도메인
+# Domains blocked by the proxy
 grep -i filtered logs/proxy.log
 ```
 
-## 실행기 단계
+## Runner
 
-| 증상 | 원인 | 해결 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| `쓸 수 있는 컨테이너 런타임이 없음` | 런타임이 꺼져 있음 | `podman machine start` 또는 Docker Desktop 실행 후 `sbx detect` |
-| `승인 필요: … → --allow-…` | 계획에 위험 항목이 있음 | 내용을 확인하고 해당 플래그를 붙임 |
-| `오류: sandbox.image는 …` | 없는 이미지 이름 | `base-node` 또는 `base-python` |
-| `이미지 빌드: …`에서 오래 멈춤 | 첫 실행. 캡처 이미지가 2.5GB | 기다림. 네트워크가 느리면 10분 이상 걸릴 수 있음 |
-| `podman build 실패` | 이미지 레지스트리 접속 실패 | 호스트 네트워크 확인 후 재실행. 빌드된 이미지는 재사용됨 |
-| `프록시가 뜨지 않음` | 런타임이 네트워크 두 개 동시 연결을 지원하지 않음 | `report.json`의 `error`와 함께 이슈로 남겨 주세요 (Docker 25 미만에서 예상) |
-| `정리되지 않은 자원: …` | 삭제 중 런타임 오류 | `scripts/sbx gc` |
+| `no usable container runtime (requested: auto)` | The runtime is not running | `podman machine start` or start Docker Desktop, then `sbx detect` |
+| `approval required: …  -> --allow-…` | The plan has a risky item | Review it and add the matching flag |
+| `error: sandbox.image must be one of …` | Image name does not exist | `base-node` or `base-python` |
+| Stuck for a long time at `building image: …` | First run. The capture image is 2.5GB | Wait. On a slow network it can take 10 minutes or more |
+| `podman build --platform failed: …` | Could not reach the image registry | Check the host network and run again. Built images are reused |
+| `proxy did not start: …` | The runtime does not support attaching two networks at once | Please open an issue with the `error` from `report.json` (expected below Docker 25) |
+| `leftover resources: […] -> sbx gc` | Runtime error during deletion | `scripts/sbx gc` |
 
-## 받기 단계 (`_fetch`)
+## Fetch step (`_fetch`)
 
-| 증상 | 원인 | 해결 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| `저장소를 받지 못했거나 커밋이 다름` | 커밋이 기본 브랜치 기록에 없음 (다른 브랜치·포크) | 커밋을 `git ls-remote <주소>`로 다시 확인. 40자리 전체를 씀 |
-| 같은 오류, 짧은 커밋 | 7자리 접두사가 여러 커밋과 겹침 | 40자리로 바꿈 |
-| 비공개 저장소 | 자격 증명을 넘기지 않음 | 지원하지 않음 (의도된 동작) |
+| `could not fetch the repository, or the commit differs` | The commit is not in the default branch history (another branch or a fork) | Check the commit again with `git ls-remote <url>`. Use the full 40 characters |
+| Same error, short commit | The 7-character prefix matches several commits | Switch to 40 characters |
+| Private repository | Credentials are not passed in | Not supported (by design) |
 
-## 설치 단계
+## Install phase
 
-| 출력 | 원인 | 해결 |
+| Output | Cause | Fix |
 | --- | --- | --- |
-| `403 Filtered`, `ECONNREFUSED`, `getaddrinfo ENOTFOUND <도메인>` | 허용 목록에 없는 도메인 | `proxy.log`에서 도메인 확인 → 프로필 추가(`github` 등) 또는 `extra_hosts` + `--allow-extra-hosts` |
-| `sh: 1: rollup: not found` 등 `npm install -g .`에서 빌드 도구 없음 | `prepare` 스크립트가 개발 의존성을 씀 | `npm install && npm install -g .` |
-| `EACCES`, `Permission denied` (전역 설치) | 시스템 경로에 쓰려 함 | `npm install -g`·`pip install`은 `/work/.global`로 가도록 설정돼 있음. `sudo`, `--prefix /usr/local` 등을 빼세요 |
-| `Read-only file system` | `/`, `/usr` 등에 쓰려 함 | `/work`, `/tmp`, `/home/sbx`만 쓰기 가능. 설치 경로를 바꾸는 옵션을 찾음 |
-| `apt-get: … Permission denied` | 시스템 패키지가 필요함 | 지원하지 않음. 필요한 라이브러리가 있는 기본 이미지를 추가 ([개발 가이드](development.md#기본-이미지-추가)) |
-| `wget: bad address`, `ENOTFOUND <도메인>`인데 `proxy.log`에 기록이 없음 | busybox `wget`이나 프록시를 지원하지 않는 HTTP 라이브러리(Node `got` 등). Node 내장 `fetch`·`http`는 `NODE_USE_ENV_PROXY=1`로 프록시를 따름 | 도구 문제. 다른 설치 방법을 찾거나 `failed`로 기록 |
-| `Killed`, 종료 코드 137, 상태 `fail` | 메모리 한도 초과 | `limits.memory`를 늘림. 런타임 VM 메모리의 절반이 상한이므로 VM 메모리도 확인 |
-| 상태 `timeout` | 단계 제한 시간 초과 | `timeout`을 늘림 (네이티브 빌드는 `15m` 이상) |
-| `/work 사용량이 4096MB 초과` | 의존성이 매우 큼 | v0.1에서는 한도 고정 (`runner.py`의 `WORK_LIMIT_MB`) |
-| `node-gyp` 오류, `gcc: not found` | 네이티브 모듈 빌드 도구 없음 | 기본 이미지에 빌드 도구가 없음. 미리 빌드된 바이너리가 있는 버전을 쓰거나 이미지 추가 |
+| `403 Filtered`, `ECONNREFUSED`, `getaddrinfo ENOTFOUND <domain>` | Domain not on the allowlist | Find the domain in `proxy.log` → add a profile (`github`, etc.) or `extra_hosts` + `--allow-extra-hosts` |
+| `sh: 1: rollup: not found` or another missing build tool in `npm install -g .` | The `prepare` script uses dev dependencies | `npm install && npm install -g .` |
+| `EACCES`, `Permission denied` (global install) | Trying to write to a system path | `npm install -g` and `pip install` are set up to go to `/work/.global`. Remove `sudo`, `--prefix /usr/local` and the like |
+| `Read-only file system` | Trying to write to `/`, `/usr`, etc. | Only `/work`, `/tmp` and `/home/sbx` are writable. Look for an option that changes the install path |
+| `apt-get: … Permission denied` | System packages are needed | Not supported. Add a base image that has the needed libraries ([Development guide](development.md#add-a-base-image)) |
+| `wget: bad address` or `ENOTFOUND <domain>` but nothing in `proxy.log` | busybox `wget` or an HTTP library that ignores the proxy (Node `got`, etc.). Node's built-in `fetch` and `http` follow the proxy with `NODE_USE_ENV_PROXY=1` | A problem with the tool. Find another install method or record it as `failed` |
+| `Killed`, exit code 137, status `fail` | Memory limit exceeded | Raise `limits.memory`. The cap is half the runtime VM memory, so check the VM memory too |
+| Status `timeout` | Step timeout exceeded | Raise `timeout` (`15m` or more for native builds) |
+| `/work usage exceeded 4096MB` | Dependencies are very large | The limit is fixed in v0.1 (`WORK_LIMIT_MB` in `runner.py`) |
+| `node-gyp` error, `gcc: not found` | No build tools for native modules | The base images have no build tools. Use a version with prebuilt binaries or add an image |
 
-## 실행 단계
+## Run phase
 
-| 증상 | 원인 | 해결 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| `command not found` | 실행 파일 이름이 다르거나 설치 위치가 `PATH` 밖 | `package.json`의 `bin`, `pyproject.toml`의 `scripts` 확인. `ls /work/.global/bin`을 설치 단계에 넣어 확인 |
-| `출력에 '…' 없음`인데 화면에는 보임 | 문자열이 색상 코드로 쪼개짐, 또는 대소문자 차이 | 색상 코드는 지운 뒤 비교함. 더 짧은 핵심 단어로 바꿈 |
-| `ENOTFOUND`, `ENETUNREACH` | 실행 중 네트워크가 필요함 | 설치 단계에서 미리 받거나, `run.mode: allowlist` + `extra_hosts`로 그 도메인만 열고 `--allow-run-hosts`. 도메인을 특정할 수 없으면 `open` + `--allow-open` |
-| 출력 줄바꿈이 이상함 | 터미널 폭 100열 고정 | 정상 동작. 스크린샷도 100열 기준 |
-| `파일 … 없음` | `file_exists` 상대 경로는 `/work/src` 기준 | 경로 확인. `/tmp`에 만들었다면 절대 경로로 |
-| 대화형 입력을 기다리다 `timeout` | 표준 입력이 없음 | `--yes`, `-y` 같은 비대화형 옵션을 쓰거나 `printf 'y\n' \| 명령` |
+| `command not found` | The executable has a different name, or it was installed outside `PATH` | Check `bin` in `package.json` or `scripts` in `pyproject.toml`. Add `ls /work/.global/bin` to the install phase to check |
+| `output does not contain '…'` but it shows on screen | The string is split by color codes, or the case differs | Color codes are removed before comparing. Use a shorter key word |
+| `ENOTFOUND`, `ENETUNREACH` | Network is needed while running | Fetch it in the install phase, or open only that domain with `run.mode: allowlist` + `extra_hosts` and `--allow-run-hosts`. If you cannot name the domains, `open` + `--allow-open` |
+| Output line wrapping looks odd | Terminal width is fixed at 100 columns | Expected. Screenshots also use 100 columns |
+| `file … not found` | A relative `file_exists` path is resolved from `/work/src` | Check the path. If it was created in `/tmp`, use an absolute path |
+| `timeout` while waiting for interactive input | There is no standard input | Use a non-interactive option such as `--yes` or `-y`, or `printf 'y\n' \| command` |
 
-## 캡처
+## Capture
 
-캡처가 실패해도 판정은 그대로입니다. `report.json`의 `capture_error`를 봅니다.
+A failed capture does not change the verdict. Look at `capture_error` in `report.json`.
 
-| 증상 | 원인 | 해결 |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| `No module named 'playwright'` | 캡처 이미지가 구버전 | `images/capture/Containerfile`이 최신인지 확인. 내용이 바뀌면 자동 재빌드 |
-| Chromium 실행 오류 | 메모리 부족 | 런타임 VM 메모리를 늘림 (캡처 컨테이너 한도 2GB) |
-| 위쪽 줄이 잘림 | 줄 접기 후에도 긴 줄이 많아 30행을 넘김 | 알려진 한계 (`shoot.py`의 `shortcut:` 주석). 출력이 짧은 명령으로 시연 |
-| 한글 사이가 벌어져 보임 | 터미널은 한글을 2칸으로 그림 | 정상 동작 |
+| `No module named 'playwright'` | The capture image is outdated | Check that `images/capture/Containerfile` is current. It is rebuilt automatically when its content changes |
+| Chromium launch error | Out of memory | Raise the runtime VM memory (capture container limit is 2GB) |
+| Top lines are cut off | Even after folding (`… N lines omitted …`), many long lines push it past 30 rows | Known limit (the `shortcut:` comment in `shoot.py`). Demo with a command that has shorter output |
+| Gaps between Korean characters | The terminal draws Korean characters 2 columns wide | Expected |
 
-## 그래도 안 되면
+## If it still does not work
 
 > [!TIP]
-> 판정이 결과입니다. `failed`나 `partial`도 "이 환경에서 이렇게 해 보니 안 됐다"는 기록으로 쓸모가 있습니다. 재시도는 2회로 제한하고, 실패 이유는 `usage.md`의 "확인하지 못한 것"에 남습니다.
+> The verdict is the result. A `failed` or `partial` is still a useful record of "this is what happened when we tried it in this environment". Retries are limited to 2, and failure reasons are kept under "Not verified" in `usage.md`.
 
 ---
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · [보안](security.md) · **문제 해결** · [개발](development.md)</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · [Security](security.md) · **Troubleshooting** · [Development](development.md) · [한국어](ko/troubleshooting.md)</sub>

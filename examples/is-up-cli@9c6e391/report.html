@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang=ko><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'unsafe-inline'">
-<title>is-up-cli 평가 결과</title><style>
+<title>is-up-cli evaluation</title><style>
 :root{--bg:#f6f7f9;--card:#fff;--fg:#1f2328;--muted:#59636e;--line:#d8dee4;--code:#f0f2f4;
 --verified:#1a7f37;--partial:#9a6700;--failed:#cf222e;--unverified:#59636e;--link:#0969da}
 @media (prefers-color-scheme:dark){:root{--bg:#0d1117;--card:#161b22;--fg:#e6edf3;--muted:#9198a1;
@@ -25,20 +25,20 @@ dt{color:var(--muted)}dd{margin:0;word-break:break-all}
 </style></head><body><main>
 <h1>is-up-cli</h1><div class=muted>https://github.com/sindresorhus/is-up-cli @ <code>9c6e39128b16</code></div>
 <div class="card verdict"><span class=badge style="background:var(--failed)">failed</span>
-<div><strong>실행 실패</strong><div>설치 단계 실패로 시연하지 못함</div></div></div>
+<div><strong>Failed</strong><div>install phase failed, demo steps not run</div></div></div>
 
-<h2>단계</h2><div class=card><table><tr><th>단계</th><th>명령</th><th>결과</th><th>초</th></tr>
-<tr><td><code>_fetch</code> <span class=muted>install</span><div class=muted></div></td><td><code>git clone -q https://github.com/sindresorhus/is-up-cli /work/src &amp;&amp; git -C /work/src checkout -q 9c6e39128b1674507fe3cba1bdef0dd876c7d2a9 &amp;&amp; git -C /work/src rev-parse HEAD</code></td><td class='st st-pass'>통과<div class='muted why'></div></td><td>0.8</td></tr><tr><td><code>install</code> <span class=muted>install</span><div class=muted></div></td><td><code>npm install --omit=dev --no-audit --no-fund &amp;&amp; npm install -g .</code></td><td class='st st-pass'>통과<div class='muted why'></div></td><td>39.6</td></tr><tr><td><code>live-check</code> <span class=muted>install</span><div class=muted>핵심 기능: isitup.org API로 사이트 상태 확인</div></td><td><code>node -v; curl -sS -m 15 -o /dev/null -w &#x27;isitup.org HTTP %{http_code}\n&#x27; https://isitup.org/sindresorhus.com.json; NODE_USE_ENV_PROXY=1 is-up sindresorhus.com</code></td><td class='st st-timeout'>시간 초과<div class='muted why'>제한 시간 초과</div></td><td>60.1</td></tr><tr><td><code>help</code> <span class=muted>run</span><div class=muted>도움말 출력</div></td><td><code>is-up --help</code></td><td class='st st-skipped'>건너뜀<div class='muted why'>설치 실패</div></td><td>0</td></tr><tr><td><code>version</code> <span class=muted>run</span><div class=muted>버전 확인</div></td><td><code>is-up --version</code></td><td class='st st-skipped'>건너뜀<div class='muted why'>설치 실패</div></td><td>0</td></tr><tr><td><code>no-arg</code> <span class=muted>run</span><div class=muted>URL 없이 실행하면 안내 후 종료 코드 1</div></td><td><code>is-up; test $? -eq 1</code></td><td class='st st-skipped'>건너뜀<div class='muted why'>설치 실패</div></td><td>0</td></tr></table></div>
+<h2>Steps</h2><div class=card><table><tr><th>Step</th><th>Command</th><th>Result</th><th>Seconds</th></tr>
+<tr><td><code>_fetch</code> <span class=muted>install</span><div class=muted></div></td><td><code>git clone -q https://github.com/sindresorhus/is-up-cli /work/src &amp;&amp; git -C /work/src checkout -q 9c6e39128b1674507fe3cba1bdef0dd876c7d2a9 &amp;&amp; git -C /work/src rev-parse HEAD</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>0.8</td></tr><tr><td><code>install</code> <span class=muted>install</span><div class=muted></div></td><td><code>npm install --omit=dev --no-audit --no-fund &amp;&amp; npm install -g .</code></td><td class='st st-pass'>pass<div class='muted why'></div></td><td>39.6</td></tr><tr><td><code>live-check</code> <span class=muted>install</span><div class=muted>핵심 기능: isitup.org API로 사이트 상태 확인</div></td><td><code>node -v; curl -sS -m 15 -o /dev/null -w &#x27;isitup.org HTTP %{http_code}\n&#x27; https://isitup.org/sindresorhus.com.json; NODE_USE_ENV_PROXY=1 is-up sindresorhus.com</code></td><td class='st st-timeout'>timeout<div class='muted why'>제한 시간 초과</div></td><td>60.1</td></tr><tr><td><code>help</code> <span class=muted>run</span><div class=muted>도움말 출력</div></td><td><code>is-up --help</code></td><td class='st st-skipped'>skipped<div class='muted why'>설치 실패</div></td><td>0</td></tr><tr><td><code>version</code> <span class=muted>run</span><div class=muted>버전 확인</div></td><td><code>is-up --version</code></td><td class='st st-skipped'>skipped<div class='muted why'>설치 실패</div></td><td>0</td></tr><tr><td><code>no-arg</code> <span class=muted>run</span><div class=muted>URL 없이 실행하면 안내 후 종료 코드 1</div></td><td><code>is-up; test $? -eq 1</code></td><td class='st st-skipped'>skipped<div class='muted why'>설치 실패</div></td><td>0</td></tr></table></div>
 
-<h2>실패한 단계 출력</h2><div class=card><h3><code>live-check</code> 제한 시간 초과</h3><pre>$ node -v; curl -sS -m 15 -o /dev/null -w &#x27;isitup.org HTTP %{http_code}\n&#x27; https://isitup.org/sindresorhus.com.json; NODE_USE_ENV_PROXY=1 is-up sindresorhus.com
+<h2>Output of failed steps</h2><div class=card><h3><code>live-check</code> 제한 시간 초과</h3><pre>$ node -v; curl -sS -m 15 -o /dev/null -w &#x27;isitup.org HTTP %{http_code}\n&#x27; https://isitup.org/sindresorhus.com.json; NODE_USE_ENV_PROXY=1 is-up sindresorhus.com
 v22.23.5
 sh: 1: curl: not found
 (node:49) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
 (Use `node --trace-warnings ...` to show where the warning was created)</pre></div>
-<h2>실행 환경</h2><div class=card><dl>
-<dt>런타임</dt><dd>podman 6.0.1 · default · 루트리스 True</dd>
-<dt>네트워크</dt><dd>설치 <code>allowlist:npm,github,isitup.org</code> · 실행 <code>none</code></dd>
-<dt>시도</dt><dd>2회<ul><li>2회차: got는 프록시 환경변수를 무시함: NODE_USE_ENV_PROXY=1 추가, curl로 isitup.org 도달 여부 진단</li></ul></dd>
-<dt>라이선스</dt><dd>MIT</dd>
-<dt>파일</dt><dd><a href=usage.md>usage.md</a> · <a href=report.json>report.json</a> · <a href=logs/steps.jsonl>logs/steps.jsonl</a></dd>
+<h2>Environment</h2><div class=card><dl>
+<dt>Runtime</dt><dd>podman 6.0.1 · default · rootless True</dd>
+<dt>Network</dt><dd>install <code>allowlist:npm,github,isitup.org</code> · run <code>none</code></dd>
+<dt>Attempts</dt><dd>2<ul><li>attempt 2: got는 프록시 환경변수를 무시함: NODE_USE_ENV_PROXY=1 추가, curl로 isitup.org 도달 여부 진단</li></ul></dd>
+<dt>License</dt><dd>MIT</dd>
+<dt>Files</dt><dd><a href=usage.md>usage.md</a> · <a href=report.json>report.json</a> · <a href=logs/steps.jsonl>logs/steps.jsonl</a></dd>
 </dl></div></main></body></html>

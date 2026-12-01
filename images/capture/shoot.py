@@ -1,5 +1,5 @@
-"""캡처 컨테이너 안에서 실행. 기록된 터미널 출력을 xterm.js 페이지에 재생해 PNG로 찍는다.
-사용: python3 shoot.py <in.json> <out_dir>
+"""Runs inside the capture container. Replays recorded terminal output in an xterm.js page and saves PNGs.
+Usage: python3 shoot.py <in.json> <out_dir>
 """
 import json
 import math
@@ -19,12 +19,12 @@ def width(s):
 
 
 def fit(output, max_lines):
-    """긴 출력은 앞뒤만 남기고 가운데를 접는다."""
+    """Keep the head and tail of long output and fold the middle."""
     lines = output.replace("\r\n", "\n").replace("\r", "\n").rstrip("\n").split("\n") if output.strip() else []
     if len(lines) > max_lines:
         k = (max_lines - 1) // 2
         cut = len(lines) - 2 * k
-        lines = lines[:k] + [f"\x1b[0m\x1b[2m… {cut}줄 생략 …\x1b[0m"] + lines[-k:]
+        lines = lines[:k] + [f"\x1b[0m\x1b[2m… {cut} lines omitted …\x1b[0m"] + lines[-k:]
     return lines
 
 
@@ -43,7 +43,7 @@ def main(inp, outdir):
             prompt = f"\x1b[1;32msbx@sandbox\x1b[0m:\x1b[1;34m~\x1b[0m$ {it['cmd']}"
             tail = [f"\x1b[0m\x1b[31m✗ exit {it['exit']}\x1b[0m"] if it["exit"] else []
             lines = [prompt] + fit(it["output"], p["maxRows"] - 1 - len(tail)) + tail
-            # shortcut: 줄 접기 후에도 줄바꿈으로 maxRows를 넘으면 위쪽이 밀려 사라진다. 자주 보이면 행 단위로 접도록 바꾼다.
+            # shortcut: wrapped lines can still exceed maxRows and push the top off screen; fold by screen rows if this shows up often.
             rows = sum(max(1, math.ceil(width(ln) / p["cols"])) for ln in lines)
             rows = max(6, min(p["maxRows"], rows))
             page.evaluate("d => window.render(d)", {

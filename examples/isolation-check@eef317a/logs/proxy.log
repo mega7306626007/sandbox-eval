@@ -1,0 +1,25 @@
+DEBUG     Dec 01 06:34:02.518 [1]: sending stored logs
+NOTICE    Dec 01 06:34:02.518 [1]: Initializing tinyproxy ...
+NOTICE    Dec 01 06:34:02.518 [1]: Reloading config file (/tmp/tinyproxy.conf)
+WARNING   Dec 01 06:34:02.518 [1]: line 10: deprecated option FilterExtended, use FilterType
+NOTICE    Dec 01 06:34:02.518 [1]: Reloading config file finished
+DEBUG     Dec 01 06:34:02.518 [1]: done sending stored logs
+CONNECT   Dec 01 06:34:02.599 [1]: Connect (file descriptor 4): 127.0.0.1
+ERROR     Dec 01 06:34:02.599 [1]: read_request_line: Client (file descriptor: 4) closed socket before read.
+CONNECT   Dec 01 06:34:02.763 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 06:34:02.763 [1]: Request (file descriptor 4): CONNECT github.com:443 HTTP/1.1
+CONNECT   Dec 01 06:34:02.802 [1]: Established connection to host "github.com" using file descriptor 5.
+CONNECT   Dec 01 06:34:04.087 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 06:34:04.094 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 06:34:04.103 [1]: Connect (file descriptor 6): 10.89.1.2
+CONNECT   Dec 01 06:34:04.103 [1]: Request (file descriptor 6): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 06:34:04.139 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
+CONNECT   Dec 01 06:34:04.142 [1]: Established connection to host "registry.npmjs.org" using file descriptor 7.
+ERROR     Dec 01 06:34:04.311 [1]: read_buffer: read() failed on fd 4: Connection reset by peer
+CONNECT   Dec 01 06:34:04.605 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 06:34:04.609 [1]: Request (file descriptor 4): CONNECT registry.npmjs.org:443 HTTP/1.1
+CONNECT   Dec 01 06:34:04.628 [1]: Established connection to host "registry.npmjs.org" using file descriptor 5.
+ERROR     Dec 01 06:34:04.777 [1]: read_buffer: read() failed on fd 4: Connection reset by peer
+CONNECT   Dec 01 06:34:05.042 [1]: Connect (file descriptor 4): 10.89.1.2
+CONNECT   Dec 01 06:34:05.042 [1]: Request (file descriptor 4): CONNECT example.com:443 HTTP/1.1
+NOTICE    Dec 01 06:34:05.042 [1]: Proxying refused on filtered domain "example.com"

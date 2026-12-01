@@ -1,5 +1,5 @@
 #!/bin/sh
-# SBX_ALLOW: 공백으로 구분한 정확한 호스트 이름 목록. "*"이면 필터 없음(open 모드).
+# SBX_ALLOW: space-separated exact host names. "*" disables filtering (open mode).
 set -eu
 conf=/tmp/tinyproxy.conf
 cat > "$conf" <<EOF

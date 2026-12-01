@@ -15,7 +15,7 @@
     "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
   },
   "verdict": "verified",
-  "summary": "설치 통과, 시연 4단계 중 4단계 통과",
+  "summary": "install passed, 4 of 4 demo steps passed",
   "steps": [
     {
       "id": "_fetch",

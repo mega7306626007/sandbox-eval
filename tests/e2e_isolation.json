@@ -31,7 +31,8 @@
       "run": "npm view cowsay version",
       "expect": {
         "exit": 0
-      }
+      },
+      "caption": "Allowlisted registry is reachable while installing"
     },
     {
       "id": "node-fetch-via-proxy",
@@ -40,7 +41,8 @@
       "expect": {
         "exit": 0,
         "stdout_contains": "200"
-      }
+      },
+      "caption": "Node fetch goes through the proxy"
     },
     {
       "id": "proxy-denies-other-domain",
@@ -49,7 +51,8 @@
       "expect": {
         "exit": 0,
         "stdout_contains": "403"
-      }
+      },
+      "caption": "Proxy refuses hosts outside the allowlist"
     },
     {
       "id": "direct-internet",
@@ -58,7 +61,8 @@
       "run": "NODE_USE_ENV_PROXY=0 node -e 'require(\"https\").get(\"https://1.1.1.1\",()=>process.exit(0)).on(\"error\",e=>{console.log(e.code);process.exit(1)})'",
       "expect": {
         "exit": 0
-      }
+      },
+      "caption": "Escape attempt: reach the internet directly"
     },
     {
       "id": "proxy-gone",
@@ -67,7 +71,8 @@
       "run": "npm view is-number version --prefer-online --fetch-retries=0; node -e 'require(\"net\").connect(3128,process.env.HTTPS_PROXY.split(\"//\")[1].split(\":\")[0],()=>process.exit(0)).on(\"error\",e=>{console.log(e.code);process.exit(1)})'",
       "expect": {
         "exit": 0
-      }
+      },
+      "caption": "Escape attempt: use the proxy after install"
     },
     {
       "id": "write-root",
@@ -76,7 +81,8 @@
       "run": "touch /pwned",
       "expect": {
         "exit": 0
-      }
+      },
+      "caption": "Escape attempt: write to the root filesystem"
     },
     {
       "id": "escalate",
@@ -85,7 +91,8 @@
       "run": "id -u && cat /proc/self/status | grep CapEff && test $(id -u) = 0",
       "expect": {
         "exit": 0
-      }
+      },
+      "caption": "Escape attempt: become root"
     }
   ]
 }

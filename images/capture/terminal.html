@@ -34,7 +34,7 @@ window.render = (d) => new Promise((done) => {
   document.getElementById("title").style.color = t.muted;
   if (term) term.dispose();
   term = new Terminal({
-    cols: d.cols, rows: d.rows, fontSize: d.fontSize, lineHeight: 1.0, scrollback: 0,  // 1보다 크면 상자 그리기 문자(│┼)가 줄 사이에서 끊김
+    cols: d.cols, rows: d.rows, fontSize: d.fontSize, lineHeight: 1.0, scrollback: 0,  // above 1, box-drawing characters (│┼) break between rows
     fontFamily: '"DejaVu Sans Mono", "Noto Sans Mono CJK KR", monospace',
     theme: t.xterm, cursorBlink: false, disableStdin: true,
   });

@@ -1,0 +1,19 @@
+{
+  "attempt": 1,
+  "started": "2026-12-01T06:33:56+00:00",
+  "plan_changes": [],
+  "unverified": [],
+  "environment": {
+    "backend": "podman",
+    "version": "6.0.1",
+    "runtime": "default",
+    "rootless": true,
+    "arch": "arm64",
+    "memory_mb": 1024,
+    "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
+  },
+  "rejected_files": [],
+  "cleanup": {
+    "leftovers": []
+  }
+}

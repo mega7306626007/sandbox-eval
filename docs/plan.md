@@ -1,10 +1,10 @@
-# 📝 계획 파일 작성 (`plan.json`)
+# 📝 Writing a plan (`plan.json`)
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · **계획 작성** · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · **Plan** · [Output](output.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md) · [Development](development.md) · [한국어](ko/plan.md)</sub>
 
-실행기는 이 파일 하나만 읽습니다. Claude가 쓰고 사람이 승인 전에 읽고 고칠 수 있도록, 무엇을 어떤 네트워크에서 실행하고 무엇을 성공으로 볼지 모두 이 파일에 적습니다.
+The runner reads only this file. Claude writes it, and a person can read and edit it before approving, so everything goes in it: what runs, on which network, and what counts as success.
 
-## 전체 구조
+## Overall structure
 
 ```json
 {
@@ -21,138 +21,138 @@
 }
 ```
 
-## 필드
+## Fields
 
-### 최상위
+### Top level
 
-| 필드 | 필수 | 값 | 설명 |
+| Field | Required | Value | Description |
 | --- | --- | --- | --- |
-| `schema` | 예 | `sandbox-eval/plan/v1` | 형식 버전 |
-| `source.repo` | 예 | `https://` 주소 | 평가할 저장소. 사용자 이름·포트가 들어간 주소는 거부 |
-| `source.commit` | 예 | 소문자 16진수 7~40자리 | 받은 뒤 이 커밋으로 고정. 실제 HEAD가 다르면 받기 단계 실패. **40자리 전체를 권장**합니다 |
-| `source.license` | 아니요 | 문자열 | 리포트에 그대로 기록 |
-| `kind` | 아니요 | `cli` `web` `library` `skill` `mcp-server` | 기본 `cli`. v0.1은 모든 유형을 터미널 캡처로 처리 |
-| `requires` | 아니요 | 목록 | 아래 표 참고 |
+| `schema` | Yes | `sandbox-eval/plan/v1` | Format version |
+| `source.repo` | Yes | `https://` URL | Repository to evaluate. URLs with a user name or port are rejected |
+| `source.commit` | Yes | 7-40 lowercase hex characters | Checked out after fetching. If the actual HEAD differs, the fetch step fails. **The full 40 characters are recommended** |
+| `source.license` | No | String | Recorded in the report as is |
+| `kind` | No | `cli` `web` `library` `skill` `mcp-server` | Default `cli`. v0.1 handles every kind with terminal capture |
+| `requires` | No | List | See the table below |
 
 ### `requires`
 
-| 값 | 결과 |
+| Value | Result |
 | --- | --- |
-| `docker`, `systemd`, `kernel-module`, `gpu` | 실행하지 않고 `unverified`. v0.1 컨테이너 범위 밖 |
-| `api-key:<이름>` | `--env-file`에 그 이름이 없으면 `unverified`. 있으면 실행 (`--allow-secrets` 필요) |
+| `docker`, `systemd`, `kernel-module`, `gpu` | Not run; `unverified`. Outside the scope of v0.1 containers |
+| `api-key:<NAME>` | `unverified` if `--env-file` does not have that name. Runs if it does (requires `--allow-secrets`) |
 
-`<이름>`은 대문자로 시작하는 대문자·숫자·밑줄입니다 (`api-key:OPENAI_API_KEY`).
+`<NAME>` is uppercase letters, digits and underscores, starting with an uppercase letter (`api-key:OPENAI_API_KEY`).
 
 ### `sandbox`
 
-| 필드 | 기본값 | 값 | 설명 |
+| Field | Default | Value | Description |
 | --- | --- | --- | --- |
-| `backend` | `auto` | `auto` `podman` `nerdctl` `docker` | `--backend`가 우선 |
-| `runtime` | `default` | `default` `runsc` `kata` | `--runtime`이 우선. gVisor·Kata가 설치돼 있어야 함 |
-| `image` | 필수 | `base-node` `base-python` | `images/` 아래 `base-`로 시작하는 폴더 이름 |
-| `limits.cpus` | `2` | 양수 | CPU 개수 |
-| `limits.memory` | `4g` | `512m`, `4g` 형식 | 런타임 메모리의 절반을 넘으면 절반으로 낮춤 |
-| `limits.timeout_total` | `20m` | `90s`, `20m`, `1h` | 전체 제한. 넘으면 남은 단계는 `skipped` |
+| `backend` | `auto` | `auto` `podman` `nerdctl` `docker` | `--backend` takes precedence |
+| `runtime` | `default` | `default` `runsc` `kata` | `--runtime` takes precedence. gVisor or Kata must be installed |
+| `image` | Required | `base-node` `base-python` | Name of a folder under `images/` starting with `base-` |
+| `limits.cpus` | `2` | Positive number | Number of CPUs |
+| `limits.memory` | `4g` | `512m`, `4g` format | Lowered to half of the runtime's memory if it exceeds that |
+| `limits.timeout_total` | `20m` | `90s`, `20m`, `1h` | Overall limit. When exceeded, the remaining steps are `skipped` |
 
-기본 이미지:
+Base images:
 
-| 이미지 | 들어 있는 것 | 전역 설치 위치 |
+| Image | Contents | Global install location |
 | --- | --- | --- |
 | `base-node` | Node 22, npm, git (Debian bookworm) | `npm install -g` → `/work/.global/bin` |
 | `base-python` | Python 3.12, pip, git (Debian bookworm) | `pip install` → `/work/.global/bin` (`PIP_USER=1`) |
 
-`/work/.global/bin`은 `PATH`에 들어 있으므로 설치한 명령을 이름만으로 실행할 수 있습니다. `sudo`와 `apt-get install`은 쓸 수 없습니다 (비루트, 읽기 전용 루트).
+`/work/.global/bin` is on `PATH`, so installed commands run by name alone. `sudo` and `apt-get install` are not available (non-root, read-only root).
 
 ### `network`
 
-| 필드 | 기본값 | 값 | 설명 |
+| Field | Default | Value | Description |
 | --- | --- | --- | --- |
-| `install.mode` | `allowlist` | `allowlist` `open` | `open`이면 필터 없는 프록시. `--allow-open` 필요 |
-| `install.profiles` | `[]` | `npm` `pypi` `github` | `profiles/<이름>.txt`의 도메인을 허용 |
-| `install.extra_hosts` | `[]` | 정확한 호스트 이름 | 프로필에 없는 도메인. 와일드카드 불가. `--allow-extra-hosts` 필요 |
-| `run.mode` | `none` | `none` `allowlist` `open` | 아래 표 참고 |
-| `run.profiles` | `[]` | 프로필 이름 | `run.mode: allowlist`일 때만 |
-| `run.extra_hosts` | `[]` | 정확한 호스트 이름 | `run.mode: allowlist`일 때만. 와일드카드 불가 |
+| `install.mode` | `allowlist` | `allowlist` `open` | `open` means a proxy with no filter. Requires `--allow-open` |
+| `install.profiles` | `[]` | `npm` `pypi` `github` | Allows the domains in `profiles/<name>.txt` |
+| `install.extra_hosts` | `[]` | Exact host names | Domains not in a profile. No wildcards. Requires `--allow-extra-hosts` |
+| `run.mode` | `none` | `none` `allowlist` `open` | See the table below |
+| `run.profiles` | `[]` | Profile names | Only with `run.mode: allowlist` |
+| `run.extra_hosts` | `[]` | Exact host names | Only with `run.mode: allowlist`. No wildcards |
 
-**단계별 네트워크 모드**
+**Network mode per phase**
 
-| 모드 | 설치 단계 | 실행 단계 | 승인 |
+| Mode | Install phase | Run phase | Approval |
 | --- | --- | --- | --- |
-| `none` | 불가 | 기본값. 어디에도 접속 못 함 | 없음 |
-| `allowlist` | 기본값. 프로필 + `extra_hosts` + 저장소 호스트 | 프로필 + `extra_hosts`만 (저장소 호스트는 자동 허용 안 함) | 설치: `extra_hosts`가 있으면 `--allow-extra-hosts` / 실행: `--allow-run-hosts` |
-| `open` | 모든 도메인 (HTTP·443 포트) | 모든 도메인 (HTTP·443 포트) | `--allow-open` |
+| `none` | Not allowed | Default. Cannot connect anywhere | None |
+| `allowlist` | Default. Profiles + `extra_hosts` + repository host | Profiles + `extra_hosts` only (repository host is not allowed automatically) | Install: `--allow-extra-hosts` if `extra_hosts` is set / Run: `--allow-run-hosts` |
+| `open` | All domains (HTTP and port 443) | All domains (HTTP and port 443) | `--allow-open` |
 
-어떤 모드든 샌드박스는 외부망에 직접 붙지 않고 프록시를 거칩니다. 프록시를 지원하지 않는 프로그램은 `open`에서도 접속하지 못합니다.
+In every mode the sandbox does not connect to the outside network directly; it goes through the proxy. Programs that do not support a proxy cannot connect even with `open`.
 
-실행 중 외부 API가 필요하면 `open`보다 `allowlist`를 먼저 씁니다.
+If an external API is needed during the run phase, try `allowlist` before `open`.
 
 ```json
 "run": { "mode": "allowlist", "extra_hosts": ["api.example.com"] }
 ```
 
-저장소 호스트(`github.com` 등)는 자동으로 허용됩니다. 프로필별 도메인:
+The repository host (`github.com` etc.) is allowed automatically. Domains per profile:
 
-| 프로필 | 도메인 |
+| Profile | Domains |
 | --- | --- |
 | `npm` | `registry.npmjs.org` |
 | `pypi` | `pypi.org`, `files.pythonhosted.org` |
 | `github` | `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`, `release-assets.githubusercontent.com` |
 
-`github` 프로필은 설치 중에 다른 GitHub 저장소나 릴리스 파일을 받을 때 필요합니다 (git 의존성, 바이너리 내려받기 등).
+The `github` profile is needed when installation fetches other GitHub repositories or release files (git dependencies, binary downloads, etc.).
 
 ### `steps[]`
 
-| 필드 | 필수 | 값 | 설명 |
+| Field | Required | Value | Description |
 | --- | --- | --- | --- |
-| `id` | 예 | 소문자·숫자·하이픈 40자 이내, 중복 불가 | 스크린샷 파일 이름에 쓰임 |
-| `phase` | 예 | `install` `run` | `install`은 허용 목록 네트워크, `run`은 차단 네트워크 |
-| `run` | 예 | 셸 명령 | `sh -c`로 `/work/src`에서 실행 |
-| `timeout` | 아니요 | `30s`, `5m` | 기본 5분. 넘으면 강제 종료되고 `timeout` |
-| `expect` | 아니요 | 아래 표 | 없으면 종료 코드 0만 확인 |
-| `capture` | 아니요 | `terminal` `none` | 기본 `none`. `run` 단계에만 의미가 있음 |
-| `caption` | 아니요 | 한 줄 | `usage.md` 제목과 카드뉴스 스텝 설명으로 쓰임 |
+| `id` | Yes | Lowercase letters, digits and hyphens, at most 40 characters, unique | Used in screenshot file names |
+| `phase` | Yes | `install` `run` | `install` uses `network.install` (allowlist by default), `run` uses `network.run` (no network by default) |
+| `run` | Yes | Shell command | Runs with `sh -c` in `/work/src` |
+| `timeout` | No | `30s`, `5m` | Default 5 minutes. When exceeded, the step is killed and marked `timeout` |
+| `expect` | No | Table below | Without it, only exit code 0 is checked |
+| `capture` | No | `terminal` `none` | Default `none`. Only meaningful for `run` steps |
+| `caption` | No | One line | Used as the heading in `usage.md` and as the step description in cards |
 
-`run` 단계는 1~5개여야 합니다. `install` 단계 개수는 제한이 없습니다.
+There must be 1-5 `run` steps. There is no limit on the number of `install` steps.
 
 **`expect`**
 
-| 키 | 의미 |
+| Key | Meaning |
 | --- | --- |
-| `exit` | 종료 코드가 이 값과 같아야 함 (기본 0). 실패를 시연하려면 `1` 등으로 지정 |
-| `stdout_contains` | 색상 코드를 지운 출력에 이 문자열이 있어야 함 |
-| `file_exists` | 단계가 끝난 뒤 이 경로가 있어야 함. 상대 경로는 `/work/src` 기준 |
+| `exit` | The exit code must equal this value (default 0). To demonstrate a failure, set it to `1` etc. |
+| `stdout_contains` | The output, with color codes removed, must contain this string |
+| `file_exists` | This path must exist after the step ends. Relative paths are based on `/work/src` |
 
-`stdout_contains`가 보는 범위가 단계마다 다릅니다. `run` 단계는 가상 터미널에서 돌기 때문에 표준 오류도 합쳐져 있습니다. `install` 단계는 표준 출력만 봅니다.
+What `stdout_contains` checks differs by phase. `run` steps run in a pseudo-terminal, so standard error is merged in. `install` steps check standard output only.
 
-**실행 환경**
+**Execution environment**
 
-| 항목 | 값 |
+| Item | Value |
 | --- | --- |
-| 작업 폴더 | `/work/src` (저장소, 쓰기 가능) |
-| 쓰기 가능한 곳 | `/work` (볼륨, 사후 검사 한도 4GB), `/tmp` (512MB), `/home/sbx` (1GB) |
-| 사용자 | `sbx` (uid 10001), 호스트 이름 `sandbox` |
-| 터미널 (`run` 단계) | 100열 × 30행, `TERM=xterm-256color`, `FORCE_COLOR=1` |
-| 프록시 변수 | `HTTP(S)_PROXY`·`http(s)_proxy`, `NODE_USE_ENV_PROXY=1`(Node 내장 `fetch`·`http`도 프록시를 따름). 프록시가 없는 단계에서는 이름 조회부터 실패 |
-| 단계 사이에 유지되는 것 | 위 세 위치의 파일 전부 (같은 컨테이너에서 이어서 실행) |
+| Working folder | `/work/src` (the repository, writable) |
+| Writable locations | `/work` (volume, 4GB limit checked after the step), `/tmp` (512MB), `/home/sbx` (1GB) |
+| User | `sbx` (uid 10001), host name `sandbox` |
+| Terminal (`run` steps) | 100 columns × 30 rows, `TERM=xterm-256color`, `FORCE_COLOR=1` |
+| Proxy variables | `HTTP(S)_PROXY`, `http(s)_proxy`, `NODE_USE_ENV_PROXY=1` (Node's built-in `fetch` and `http` also follow the proxy). In a phase with no proxy, even name lookup fails |
+| Kept between steps | All files in the three locations above (steps run one after another in the same container) |
 
 ### `capture`
 
-| 필드 | 기본값 | 값 |
+| Field | Default | Value |
 | --- | --- | --- |
-| `presets` | `["raw"]` | v0.1은 `raw`만 |
+| `presets` | `["raw"]` | v0.1 supports only `raw` |
 | `theme` | `dark` | `dark` `light` |
 
-## 작성 요령
+## Tips
 
-1. **설치는 매니페스트를 따릅니다.** README의 설치 문구보다 `package.json`·`pyproject.toml`이 정확합니다. README에 `curl … | sh`만 있어도 레지스트리 패키지가 있으면 그쪽을 씁니다.
-2. **저장소에서 설치합니다.** 고정한 커밋을 평가하려면 레지스트리 최신판(`npm install -g 이름`)보다 `npm install -g .`·`pip install .`이 맞습니다. 레지스트리 판을 쓰면 버전을 고정합니다 (`이름@1.6.0`).
-3. **첫 시연은 `--help`나 `--version`입니다.** 실패하기 어려운 단계가 하나 있어야 "설치는 됐고 기능이 실패했다"를 구분할 수 있습니다.
-4. **시연은 3~5개, 각각 하나의 기능만 보여 줍니다.** 각 단계의 `caption`은 카드 한 장의 설명이 됩니다.
-5. **입력 파일은 단계 안에서 만듭니다.** 실행 단계는 네트워크가 없으므로 예제 파일을 받아 올 수 없습니다. `printf '# 제목\n본문\n' > /tmp/sample.md`처럼 만들거나 저장소 안의 예제를 씁니다.
-6. **`expect`는 구체적으로 씁니다.** 종료 코드만 보면 "아무것도 안 하고 0으로 끝난" 경우도 통과합니다. 출력의 핵심 단어나 생성 파일을 함께 확인하세요.
-7. **설치 단계에서 네트워크가 필요한 일은 모두 끝냅니다.** 실행 중에 모델·데이터를 내려받는 도구는 설치 단계에서 미리 받는 명령을 넣습니다. 실행 중 외부 API가 꼭 필요하면 `run.mode: allowlist`로 그 도메인만 열고, 도메인을 특정할 수 없을 때만 `open`을 씁니다. 시연을 `install` 단계에 넣어 네트워크를 쓰지 마세요. 그 단계가 실패하면 모든 시연이 건너뛰어집니다.
+1. **Install from the manifest.** `package.json` and `pyproject.toml` are more accurate than the install text in the README. Even if the README only shows `curl … | sh`, use the registry package if one exists.
+2. **Install from the repository.** To evaluate the pinned commit, `npm install -g .` or `pip install .` is right, not the latest registry release (`npm install -g name`). If you use the registry release, pin the version (`name@1.6.0`).
+3. **The first demo is `--help` or `--version`.** You need one step that is hard to fail to tell "installed, but a feature failed" apart.
+4. **3-5 demos, each showing one feature.** Each step's `caption` becomes the description on one card.
+5. **Create input files inside the step.** Run steps have no network by default, so they cannot download sample files. Create them, as in `printf '# Title\nBody\n' > /tmp/sample.md`, or use samples in the repository.
+6. **Write specific `expect` checks.** Checking only the exit code also passes when the tool "did nothing and exited with 0". Also check a key word in the output or a generated file.
+7. **Finish everything that needs the network in the install phase.** For tools that download models or data while running, add a command that fetches them in advance in the install phase. If an external API is truly needed while running, open only that domain with `run.mode: allowlist`, and use `open` only when the domain cannot be pinned down. Do not put demos in an `install` step to use the network. If that step fails, all demos are skipped.
 
-## 예시
+## Examples
 
 ### Node CLI
 
@@ -166,9 +166,9 @@
   "steps": [
     { "id": "install", "phase": "install", "run": "npm install --no-audit --no-fund && npm install -g .", "timeout": "5m" },
     { "id": "hello", "phase": "run", "run": "cowsay hello", "capture": "terminal",
-      "caption": "기본 사용: 소가 말하게 하기", "expect": { "exit": 0, "stdout_contains": "hello" } },
+      "caption": "Basic use: make the cow talk", "expect": { "exit": 0, "stdout_contains": "hello" } },
     { "id": "dragon", "phase": "run", "run": "cowsay -f dragon 샌드박스에서 실행 중", "capture": "terminal",
-      "caption": "-f 옵션으로 캐릭터 바꾸기", "expect": { "exit": 0, "stdout_contains": "샌드박스" } }
+      "caption": "Switch characters with -f", "expect": { "exit": 0, "stdout_contains": "샌드박스" } }
   ],
   "capture": { "presets": ["raw"], "theme": "dark" }
 }
@@ -176,7 +176,7 @@
 
 ### Python CLI
 
-`tests/e2e_python.json`의 일부입니다. Podman에서 `verified`로 확인했습니다 (`examples/python-tabulate@268615a`).
+Part of `tests/e2e_python.json`. Confirmed `verified` on Podman (`examples/python-tabulate@268615a`).
 
 ```json
 {
@@ -188,50 +188,50 @@
   "steps": [
     { "id": "install", "phase": "install", "run": "pip install --no-cache-dir --no-warn-script-location .", "timeout": "10m" },
     { "id": "help", "phase": "run", "run": "tabulate --help", "capture": "terminal",
-      "caption": "도움말", "expect": { "exit": 0, "stdout_contains": "Usage: tabulate" } },
+      "caption": "Help", "expect": { "exit": 0, "stdout_contains": "Usage: tabulate" } },
     { "id": "csv-markdown", "phase": "run", "capture": "terminal",
       "run": "printf 'lang,stars\\nPython,3\\nRust,2\\n' | tabulate -r csv -1 -f github",
-      "caption": "CSV를 마크다운 표로", "expect": { "exit": 0, "stdout_contains": "| Python" } },
+      "caption": "CSV to a Markdown table", "expect": { "exit": 0, "stdout_contains": "| Python" } },
     { "id": "html-file", "phase": "run", "capture": "terminal",
       "run": "printf 'a b\\n1 2\\n' | tabulate -1 -f html -o table.html && cat table.html",
-      "caption": "-o로 HTML 파일 저장", "expect": { "exit": 0, "file_exists": "table.html", "stdout_contains": "<table>" } }
+      "caption": "Save an HTML file with -o", "expect": { "exit": 0, "file_exists": "table.html", "stdout_contains": "<table>" } }
   ]
 }
 ```
 
-- `pip install .`은 빌드 의존성(이 저장소는 `flit_scm`)도 PyPI에서 받으므로 `pypi` 프로필이 필요합니다. 버전은 샌드박스에 받은 저장소의 git 정보로 정해집니다(`0.10.1.dev79+g268615a5c`).
-- `PIP_USER=1`, `PYTHONUSERBASE=/work/.global`이 기본이라 명령은 `/work/.global/bin`에 설치되고 이름만으로 실행됩니다.
-- 입력 데이터는 `printf … |`로 단계 안에서 만듭니다.
+- `pip install .` also fetches build dependencies (`flit_scm` for this repository) from PyPI, so the `pypi` profile is needed. The version comes from the git information of the repository fetched into the sandbox (`0.10.1.dev79+g268615a5c`).
+- `PIP_USER=1` and `PYTHONUSERBASE=/work/.global` are the defaults, so commands are installed in `/work/.global/bin` and run by name alone.
+- Input data is created inside the step with `printf … |`.
 
 > [!TIP]
-> JSON 문자열 안의 `\n`은 `\\n`으로 써야 셸에 `\n`이 전달됩니다.
+> Inside a JSON string, write `\n` as `\\n` so that the shell receives `\n`.
 
-### 실행할 수 없는 도구
+### A tool that cannot be run
 
 ```json
 {
   "schema": "sandbox-eval/plan/v1",
-  "source": { "repo": "https://github.com/<owner>/<gpu-tool>", "commit": "<40자리>" },
+  "source": { "repo": "https://github.com/<owner>/<gpu-tool>", "commit": "<40 characters>" },
   "requires": ["gpu"],
   "sandbox": { "image": "base-python" },
   "steps": [ { "id": "help", "phase": "run", "run": "tool --help" } ]
 }
 ```
 
-실행 없이 `unverified` 리포트만 만들어집니다. 카드뉴스에서는 "공식 문서 기준"으로만 소개합니다.
+Only an `unverified` report is produced, without running anything. In cards, present it only as "according to the official docs".
 
-## 위험 항목과 승인 플래그
+## Risky items and approval flags
 
-`sbx validate`는 아래 항목을 오류가 아닌 경고로 표시합니다. `sbx run`은 해당 플래그가 있어야 진행합니다.
+`sbx validate` shows the items below as warnings, not errors. `sbx run` proceeds only with the matching flag.
 
-| 경고 | 조건 | 플래그 |
+| Warning | Condition | Flag |
 | --- | --- | --- |
-| 전체 외부망 허용 | `network.install.mode` 또는 `network.run.mode`가 `open` | `--allow-open` |
-| 실행 단계 도메인 허용 | `network.run.mode`가 `allowlist` | `--allow-run-hosts` |
-| 원격 스크립트 실행 | `run`에 `curl … \| sh`, `wget … \| bash`, `bash <(curl …)` 형태 | `--allow-pipe-install` |
-| 실제 키 주입 | `--env-file` 사용 | `--allow-secrets` |
-| 프로필 밖 도메인 | `install.extra_hosts` 사용 | `--allow-extra-hosts` |
+| `allow all outbound HTTP(S) in the install phase` / `… in the run phase` | `network.install.mode` or `network.run.mode` is `open` | `--allow-open` |
+| `allow outbound access in the run phase: <names>` | `network.run.mode` is `allowlist` | `--allow-run-hosts` |
+| `steps[<id>]: pipes a remote script into a shell (<command>)` | `run` has the form `curl … \| sh`, `wget … \| bash`, `bash <(curl …)` | `--allow-pipe-install` |
+| `inject real keys: <names>` | `--env-file` is used (shown by `sbx run`, not `sbx validate`) | `--allow-secrets` |
+| `allow hosts outside profiles: <hosts>` | `install.extra_hosts` is used | `--allow-extra-hosts` |
 
 ---
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · **계획 작성** · [결과물](output.md) · [보안](security.md) · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · **Plan** · [Output](output.md) · [Security](security.md) · [Troubleshooting](troubleshooting.md) · [Development](development.md) · [한국어](ko/plan.md)</sub>

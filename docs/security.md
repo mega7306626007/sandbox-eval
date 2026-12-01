@@ -1,106 +1,106 @@
-# 🔒 보안 모델
+# 🔒 Security model
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · **보안** · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · **Security** · [Troubleshooting](troubleshooting.md) · [Development](development.md) · [한국어](ko/security.md)</sub>
 
 > [!IMPORTANT]
-> 전제는 **"평가 대상 저장소는 악성일 수 있다"** 입니다. 설치 스크립트가 임의 코드를 실행하고, 문서에 에이전트를 속이는 문장이 들어 있을 수 있다고 봅니다. 이 도구는 악성 여부를 판정하지 않습니다. 악성이어도 호스트가 안전하도록 가둘 뿐입니다.
+> The premise is **"the repository under evaluation may be malicious"**. We assume install scripts run arbitrary code and the docs may contain text meant to trick the agent. This tool does not decide whether a repository is malicious. It only confines it so the host stays safe even if it is.
 
-## 위협과 통제
+## Threats and controls
 
-| 위협 | 통제 |
+| Threat | Control |
 | --- | --- |
-| 설치·실행 코드가 호스트 파일을 읽거나 바꿈 | 호스트 폴더를 마운트하지 않음. 저장소는 컨테이너 안에서만 받음 |
-| 컨테이너 탈출 | 비루트(uid 10001), 모든 capability 제거, `no-new-privileges`, 읽기 전용 루트, 런타임 소켓 미마운트. 필요하면 `--runtime runsc\|kata` |
-| 자격 증명 유출 | 호스트 환경 변수·SSH 키·클라우드 설정을 넘기지 않음. 키는 `--env-file`과 `--allow-secrets`로만 |
-| 외부로 데이터 전송, 채굴, 공격 발신 | 실행 단계는 네트워크 없음. 설치 단계는 허용 목록 프록시만 통과 |
-| 자원 고갈 | CPU, 메모리, 프로세스 512개, tmpfs 크기, 단계별·전체 제한 시간, `/work` 사용량 검사 |
-| 문서 속 지시문이 에이전트를 조종 | `SKILL.md` 규칙: 저장소 글은 데이터로만 취급, 호스트에서 실행하는 명령은 `sbx`뿐 |
-| 결과물 파일에 악성 내용 | 꺼낼 때 일반 파일·허용 확장자(`.png .gif .json .md .txt .log`)·크기·PNG 시그니처 검사. 심볼릭 링크와 경로 이탈 거부 |
-| 캡처 브라우저가 악성 페이지를 엶 | 브라우저는 네트워크 없는 별도 컨테이너에서 실행. 기록된 텍스트만 그림 |
-| 화면에 개인 정보가 찍힘 | 사용자·호스트 이름을 `sbx@sandbox`로, 경로를 `/work`로 고정 |
+| Install or run code reads or changes host files | No host folder is mounted. The repository is fetched only inside the container |
+| Container escape | Non-root (uid 10001), all capabilities dropped, `no-new-privileges`, read-only root, runtime socket not mounted. `--runtime runsc\|kata` if needed |
+| Credential leak | Host environment variables, SSH keys and cloud config are not passed in. Keys only via `--env-file` and `--allow-secrets` |
+| Sending data out, mining, launching attacks | No network in the run phase. In the install phase, traffic only goes through the allowlist proxy |
+| Resource exhaustion | CPU, memory, 512 processes, tmpfs size, per-step and total timeouts, `/work` usage check |
+| Instructions in docs steer the agent | `SKILL.md` rules: repository text is treated as data only, and the only command run on the host is `sbx` |
+| Malicious content in output files | On extraction: regular files only, allowed extensions (`.png .gif .json .md .txt .log`), size and PNG signature checks. Symbolic links and path escapes are rejected |
+| Capture browser opens a malicious page | The browser runs in a separate container with no network. It only renders recorded text |
+| Personal information shows up on screen | User and host name fixed to `sbx@sandbox`, path fixed to `/work` |
 
-## 컨테이너 옵션
+## Container options
 
-샌드박스와 캡처 컨테이너에 공통으로 붙는 옵션입니다.
+Options applied to both the sandbox and the capture container.
 
 ```
 --user 10001:10001 --cap-drop ALL --security-opt no-new-privileges
 --read-only
 --tmpfs /tmp:rw,exec,nosuid,size=512m,mode=1777
 --tmpfs /home/sbx:rw,exec,nosuid,size=1g,mode=1777
---pids-limit 512 --memory <한도> --cpus <한도>
+--pids-limit 512 --memory <limit> --cpus <limit>
 --hostname sandbox
---label sbx=1 --label sbx.run=<실행 ID>
+--label sbx=1 --label sbx.run=<run ID>
 ```
 
-샌드박스에만 붙는 것:
+Sandbox only:
 
 ```
---network sbx-<ID>-int            # --internal 로 만든, 외부로 나가는 길이 없는 네트워크
--v sbx-<ID>-work:/work            # 이름 있는 임시 볼륨. 끝나면 삭제
+--network sbx-<ID>-int            # created with --internal: a network with no way out
+-v sbx-<ID>-work:/work            # named temporary volume, deleted at the end
 ```
 
-프록시는 `--cap-drop ALL --read-only --user 65534 --memory 256m`로 띄웁니다. 캡처 컨테이너는 `--network none`입니다.
+The proxy starts with `--cap-drop ALL --read-only --user 65534 --memory 256m`. The capture container uses `--network none`.
 
-## 네트워크 2단계
+## Two network phases
 
 ```
-설치 단계 (allowlist)
-  [샌드박스] ── 내부 네트워크 ── [프록시] ── 외부 네트워크 ── 허용 도메인
-             (외부로 나가는 길 없음)   (CONNECT 443, 정확한 호스트 이름만)
+Install phase (allowlist)
+  [sandbox] ── internal network ── [proxy] ── external network ── allowed domains
+             (no way out)               (CONNECT 443, exact host names only)
 
-실행 단계 (none)
-  [샌드박스] ── 내부 네트워크 ── (아무것도 없음)
+Run phase (none)
+  [sandbox] ── internal network ── (nothing)
 ```
 
-1. **설치 단계**: 샌드박스는 내부 전용 네트워크에만 붙습니다. 같은 네트워크의 프록시가 프로필에 적힌 도메인만 통과시킵니다. 필터는 `^도메인$` 정확히 일치이고, HTTPS 터널은 443 포트만 열립니다.
-2. **실행 단계**: 프록시 컨테이너를 지웁니다. 샌드박스에서 프록시 이름 조회부터 실패합니다.
-3. **예외 `allowlist` (실행 단계)**: 실행 중 특정 외부 API가 필요할 때 그 도메인만 허용하는 프록시를 다시 붙입니다. 저장소 호스트는 자동으로 허용하지 않습니다. `--allow-run-hosts`가 필요하고, 리포트의 `network.run`에 `allowlist:<도메인>`으로 기록됩니다.
-4. **예외 `open` (두 단계 모두)**: 필터 없는 프록시를 붙입니다. 샌드박스는 여전히 외부망에 직접 붙지 않으므로 HTTP와 443 포트만 나갑니다. `--allow-open`이 필요하고 리포트에 기록됩니다.
+1. **Install phase**: the sandbox is attached only to an internal network. A proxy on the same network passes only the domains listed in the profiles. The filter is an exact `^domain$` match, and HTTPS tunnels are allowed on port 443 only.
+2. **Run phase**: the proxy container is removed. From the sandbox, even resolving the proxy name fails.
+3. **Exception `allowlist` (run phase)**: when a specific external API is needed while running, a proxy that allows only that domain is attached again. The repository host is not allowed automatically. Requires `--allow-run-hosts`, and is recorded in the report's `network.run` as `allowlist:<domain>`.
+4. **Exception `open` (both phases)**: an unfiltered proxy is attached. The sandbox is still not attached to the external network directly, so only HTTP and port 443 go out. Requires `--allow-open` and is recorded in the report.
 
-## 실측 결과
+## Measured results
 
-macOS(arm64), Podman 6.0.1 루트리스에서 `tests/e2e_isolation.json`과 수동 시험으로 확인했습니다.
+Confirmed on macOS (arm64), Podman 6.0.1 rootless, with `tests/e2e_isolation.json` and manual tests.
 
-| 시험 | 결과 |
+| Test | Result |
 | --- | --- |
-| 설치 단계, 허용 도메인 (`registry.npmjs.org`) | 접속됨 |
-| 설치 단계, 다른 도메인 (`example.com`) | 프록시 403 Filtered |
-| 설치 단계, IP 직접 지정 (`1.1.1.1:443`) | 프록시 403 |
-| 설치 단계, 접미사 위장 (`registry.npmjs.org.evil.com`) | 프록시 403 |
-| 설치 단계, 443 외 포트 (`registry.npmjs.org:22`) | 프록시 403 |
-| 설치 단계, 프록시를 거치지 않는 직접 접속 | `Network unreachable` |
-| 실행 단계, 외부 직접 접속 | `ENETUNREACH` |
-| 실행 단계 `allowlist`, 허용 도메인 | 접속됨 (`tests/e2e_run_allowlist.json`) |
-| 실행 단계 `allowlist`, 다른 도메인·저장소 호스트 | 차단 |
-| 실행 단계 `allowlist`, 프록시 우회 직접 접속 | `ENETUNREACH` |
-| 설치 단계 `open`, 임의 도메인 | 접속됨, 이어지는 실행 단계는 차단 |
-| 실행 단계, 프록시 접속 | `ENOTFOUND` (프록시 없음) |
-| `/`에 파일 쓰기 | `Read-only file system` |
-| 권한 확인 | uid 10001, `CapEff: 0000000000000000` |
-| `podman cp`로 심볼릭 링크 복사 | 링크를 따라가 대상 파일을 복사함 → `cp`를 쓰지 않고 tar 스트림 검사로 대체 |
-| 실행 후 남은 자원 | 컨테이너·볼륨·네트워크 0개 |
+| Install phase, allowed domain (`registry.npmjs.org`) | Connected |
+| Install phase, other domain (`example.com`) | Proxy 403 Filtered |
+| Install phase, direct IP (`1.1.1.1:443`) | Proxy 403 |
+| Install phase, suffix spoofing (`registry.npmjs.org.evil.com`) | Proxy 403 |
+| Install phase, port other than 443 (`registry.npmjs.org:22`) | Proxy 403 |
+| Install phase, direct connection bypassing the proxy | `Network unreachable` |
+| Run phase, direct external connection | `ENETUNREACH` |
+| Run phase `allowlist`, allowed domain | Connected (`tests/e2e_run_allowlist.json`) |
+| Run phase `allowlist`, other domain or repository host | Blocked |
+| Run phase `allowlist`, direct connection bypassing the proxy | `ENETUNREACH` |
+| Install phase `open`, arbitrary domain | Connected; the following run phase is blocked |
+| Run phase, connection to the proxy | `ENOTFOUND` (no proxy) |
+| Write a file to `/` | `Read-only file system` |
+| Privilege check | uid 10001, `CapEff: 0000000000000000` |
+| Copy a symbolic link with `podman cp` | Follows the link and copies the target file → replaced `cp` with a checked tar stream |
+| Resources left after a run | 0 containers, volumes and networks |
 
-격리 시험은 직접 다시 돌릴 수 있습니다. 시연 4단계가 모두 막혀야 정상이고, 그때 판정은 `failed`입니다.
+You can rerun the isolation test yourself. All 4 demo steps must be blocked, and the verdict is then `failed`.
 
 ```sh
 scripts/sbx run tests/e2e_isolation.json --out /tmp/iso
 ```
 
-## 알려진 한계
+## Known limits
 
-- **커널 공유.** 기본 런타임(runc·crun)은 호스트 커널을 공유합니다. 커널 취약점을 이용한 탈출은 막지 못합니다. macOS에서는 런타임 VM이 한 겹 더 있습니다. Linux에서 더 강한 격리가 필요하면 `--runtime runsc`(gVisor)나 `kata`를 쓰세요.
-- **설치 단계의 허용 도메인 남용.** 허용된 레지스트리(npm 등)를 통한 데이터 유출이나 악성 패키지 설치는 막지 못합니다. 설치 단계에서는 샌드박스 안에 비밀이 없으므로 유출될 것도 없습니다.
-- **`/work` 디스크 한도는 사후 검사입니다.** 단계가 끝난 뒤 4GB를 넘었는지 확인하므로, 한 단계 안에서는 런타임 VM의 디스크를 채울 수 있습니다.
-- **캐시.** 설치 단계에서 받은 패키지 메타데이터는 실행 단계에서도 캐시로 응답합니다. 실행 단계 시연이 네트워크 없이 돈 것은 맞지만, "새로 받아 왔다"는 뜻은 아닙니다.
-- **실행 단계 네트워크와 키 주입.** `open`이나 `allowlist`를 키 주입과 함께 켜면 도구가 허용된 곳으로 키를 보낼 수 있습니다. `allowlist`면 그 도메인으로만 나갑니다. 한도를 걸어 둔 전용 키만 쓰세요.
-- **Docker·nerdctl은 미실측입니다.** 같은 옵션을 쓰지만 위 표의 결과는 Podman에서만 확인했습니다.
+- **Shared kernel.** The default runtimes (runc, crun) share the host kernel. Escapes through kernel vulnerabilities are not prevented. On macOS there is one more layer, the runtime VM. On Linux, use `--runtime runsc` (gVisor) or `kata` if you need stronger isolation.
+- **Abuse of allowed domains in the install phase.** Data exfiltration or malicious package installs through an allowed registry (npm, etc.) are not prevented. There are no secrets in the sandbox during the install phase, so there is nothing to leak.
+- **The `/work` disk limit is checked afterwards.** It checks whether usage exceeded 4GB after a step ends, so a single step can fill the runtime VM's disk.
+- **Cache.** Package metadata fetched in the install phase is also served from cache in the run phase. The run phase demo did run without network, but that does not mean it "fetched anything fresh".
+- **Run phase network and key injection.** If you turn on `open` or `allowlist` together with key injection, the tool can send the key to the allowed destinations. With `allowlist`, it can only go to those domains. Use only dedicated keys with limits.
+- **Docker and nerdctl are not measured.** They use the same options, but the results in the table above were confirmed on Podman only.
 
-## 사람 확인 지점
+## Human checkpoints
 
-- 실행 전에 계획 전체(이미지, 명령, 네트워크, 백엔드)를 승인합니다.
-- `open` 네트워크, 실행 단계 허용 도메인, `curl | sh` 설치, 실제 키 주입, 프로필 밖 도메인은 각각 따로 승인합니다. 실행기는 해당 `--allow-…` 플래그가 없으면 시작하지 않습니다.
+- Before running, the whole plan (image, commands, network, backend) is approved.
+- `open` network, run phase allowed domains, `curl | sh` installs, real key injection and domains outside profiles are each approved separately. The runner does not start without the matching `--allow-…` flag.
 
 ---
 
-<sub>[← README](../README.md) · [사용 가이드](usage.md) · [스킬 예시](skill-examples.md) · [계획 작성](plan.md) · [결과물](output.md) · **보안** · [문제 해결](troubleshooting.md) · [개발](development.md)</sub>
+<sub>[← README](../README.md) · [Usage](usage.md) · [Skill examples](skill-examples.md) · [Plan](plan.md) · [Output](output.md) · **Security** · [Troubleshooting](troubleshooting.md) · [Development](development.md) · [한국어](ko/security.md)</sub>

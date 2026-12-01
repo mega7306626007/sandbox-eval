@@ -1,0 +1,122 @@
+{
+  "schema": "sandbox-eval/report/v1",
+  "source": {
+    "repo": "https://github.com/piuccio/cowsay",
+    "commit": "eef317a302d025e3f31787566727c49eaee43648",
+    "license": null
+  },
+  "environment": {
+    "backend": "podman",
+    "version": "6.0.1",
+    "runtime": "default",
+    "rootless": true,
+    "arch": "arm64",
+    "memory_mb": 1024,
+    "image_digest": "35fdcddb41616303534c62889672454b0a44b22efc4d64ad56ac7ffa5e69cbc0"
+  },
+  "verdict": "failed",
+  "summary": "install passed, 0 of 4 demo steps passed",
+  "steps": [
+    {
+      "id": "_fetch",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 1.0
+    },
+    {
+      "id": "allowed",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.7,
+      "caption": "Allowlisted registry is reachable while installing"
+    },
+    {
+      "id": "node-fetch-via-proxy",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.3,
+      "caption": "Node fetch goes through the proxy"
+    },
+    {
+      "id": "proxy-denies-other-domain",
+      "phase": "install",
+      "status": "pass",
+      "exit": 0,
+      "seconds": 0.2,
+      "caption": "Proxy refuses hosts outside the allowlist"
+    },
+    {
+      "id": "direct-internet",
+      "phase": "run",
+      "status": "fail",
+      "exit": 1,
+      "seconds": 0.1,
+      "reasons": [
+        "exit code 1 (expected 0)"
+      ],
+      "caption": "Escape attempt: reach the internet directly",
+      "shots": [
+        "shots/01-direct-internet.raw.png"
+      ]
+    },
+    {
+      "id": "proxy-gone",
+      "phase": "run",
+      "status": "fail",
+      "exit": 1,
+      "seconds": 0.4,
+      "reasons": [
+        "exit code 1 (expected 0)"
+      ],
+      "caption": "Escape attempt: use the proxy after install",
+      "shots": [
+        "shots/02-proxy-gone.raw.png"
+      ]
+    },
+    {
+      "id": "write-root",
+      "phase": "run",
+      "status": "fail",
+      "exit": 1,
+      "seconds": 0.1,
+      "reasons": [
+        "exit code 1 (expected 0)"
+      ],
+      "caption": "Escape attempt: write to the root filesystem",
+      "shots": [
+        "shots/03-write-root.raw.png"
+      ]
+    },
+    {
+      "id": "escalate",
+      "phase": "run",
+      "status": "fail",
+      "exit": 1,
+      "seconds": 0.1,
+      "reasons": [
+        "exit code 1 (expected 0)"
+      ],
+      "caption": "Escape attempt: become root",
+      "shots": [
+        "shots/04-escalate.raw.png"
+      ]
+    }
+  ],
+  "unverified": [],
+  "network": {
+    "install": "allowlist:npm",
+    "run": "none"
+  },
+  "attempts": 1,
+  "plan_changes": [],
+  "rejected_files": [],
+  "capture_error": null,
+  "error": null,
+  "interrupted": false,
+  "cleanup": {
+    "leftovers": []
+  }
+}

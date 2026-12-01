@@ -38,7 +38,7 @@
       "phase": "run",
       "run": "tabulate --help",
       "capture": "terminal",
-      "caption": "도움말",
+      "caption": "Help",
       "expect": {
         "exit": 0,
         "stdout_contains": "Usage: tabulate"
@@ -49,7 +49,7 @@
       "phase": "run",
       "run": "printf 'item qty\\nspam 42\\neggs 451\\n' | tabulate -1 -f rounded_grid",
       "capture": "terminal",
-      "caption": "공백으로 나뉜 텍스트를 둥근 표로",
+      "caption": "Whitespace-separated text to a grid",
       "expect": {
         "exit": 0,
         "stdout_contains": "│ eggs"
@@ -60,7 +60,7 @@
       "phase": "run",
       "run": "printf 'lang,stars\\nPython,3\\nRust,2\\n' | tabulate -r csv -1 -f github",
       "capture": "terminal",
-      "caption": "CSV를 마크다운 표로",
+      "caption": "CSV to a Markdown table",
       "expect": {
         "exit": 0,
         "stdout_contains": "| Python"
@@ -71,7 +71,7 @@
       "phase": "run",
       "run": "printf 'pi 3.14159265\\ne 2.71828182\\n' | tabulate -F .2f",
       "capture": "terminal",
-      "caption": "-F로 소수점 자릿수 맞추기",
+      "caption": "Fix decimal places with -F",
       "expect": {
         "exit": 0,
         "stdout_contains": "3.14"
@@ -82,7 +82,7 @@
       "phase": "run",
       "run": "printf 'a b\\n1 2\\n' | tabulate -1 -f html -o table.html && cat table.html",
       "capture": "terminal",
-      "caption": "-o로 HTML 파일 저장",
+      "caption": "Save an HTML file with -o",
       "expect": {
         "exit": 0,
         "file_exists": "table.html",

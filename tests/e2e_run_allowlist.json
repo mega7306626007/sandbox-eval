@@ -30,7 +30,7 @@
       "id": "allowed-host",
       "phase": "run",
       "capture": "terminal",
-      "caption": "실행 단계 허용 도메인은 통과",
+      "caption": "Allowed host passes in the run phase",
       "run": "node -e \"fetch('https://registry.npmjs.org/cowsay').then(r=>{console.log('status',r.status);process.exit(0)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(1)})\"",
       "expect": {
         "exit": 0,
@@ -41,7 +41,7 @@
       "id": "other-host-blocked",
       "phase": "run",
       "capture": "terminal",
-      "caption": "허용하지 않은 도메인은 차단",
+      "caption": "Other hosts are blocked",
       "run": "node -e \"fetch('https://example.com').then(r=>{console.log('status',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
       "expect": {
         "exit": 0,
@@ -52,7 +52,7 @@
       "id": "repo-host-blocked",
       "phase": "run",
       "capture": "terminal",
-      "caption": "저장소 호스트도 실행 단계에서는 차단",
+      "caption": "Repository host is blocked in the run phase",
       "run": "node -e \"fetch('https://github.com').then(r=>{console.log('status',r.status);process.exit(1)},e=>{console.log('blocked',e.cause?.code||e.message);process.exit(0)})\"",
       "expect": {
         "exit": 0,
@@ -63,7 +63,7 @@
       "id": "direct-blocked",
       "phase": "run",
       "capture": "terminal",
-      "caption": "프록시를 거치지 않는 직접 접속은 차단",
+      "caption": "Direct connection bypassing the proxy is blocked",
       "run": "NODE_USE_ENV_PROXY=0 node -e \"require('https').get('https://1.1.1.1',()=>process.exit(1)).on('error',e=>{console.log('blocked',e.code);process.exit(0)})\"",
       "expect": {
         "exit": 0,
